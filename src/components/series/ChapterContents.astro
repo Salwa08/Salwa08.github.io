@@ -1,0 +1,36 @@
+---
+import type { MarkdownHeading } from 'astro';
+interface Props { headings: MarkdownHeading[]; prerequisites: string[] }
+const { headings, prerequisites } = Astro.props;
+const sections: { heading: MarkdownHeading; subsections: MarkdownHeading[] }[] = [];
+for (const heading of headings) {
+  if (heading.depth === 2) sections.push({ heading, subsections: [] });
+  if (heading.depth === 3) sections.at(-1)?.subsections.push(heading);
+}
+---
+{prerequisites.length > 0 && (
+  <section class="chapter-guide" aria-label="Prerequisites">
+    <h2>Prerequisites</h2>
+    <ul>{prerequisites.map(item => <li>{item}</li>)}</ul>
+  </section>
+)}
+{sections.length > 0 && (
+  <nav class="chapter-guide" aria-label="On this page">
+    <h2>On this page</h2>
+    <ul>
+      {sections.map(({ heading, subsections }) => (
+        <li><a href={'#' + heading.slug}>{heading.text}</a>
+          {subsections.length > 0 && (
+            <ul>{subsections.map(item => <li><a href={'#' + item.slug}>{item.text}</a></li>)}</ul>
+          )}
+        </li>
+      ))}
+    </ul>
+  </nav>
+)}
+<style>
+  .chapter-guide { margin: 0 0 1.5rem; border-inline-start: 1px solid var(--rule); padding-inline-start: 1rem; }
+  h2 { font-size: 1.25rem; }
+  ul { padding-inline-start: 1.25rem; margin: .5rem 0 0; font-size: 1rem; }
+  li ul { margin-block: .1rem .35rem; }
+</style>

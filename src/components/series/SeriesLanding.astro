@@ -1,0 +1,88 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { entryUrl, type Entry } from '../../lib/notebook';
+import type { SeriesParts } from '../../lib/series';
+import TokensIllustration from './TokensIllustration.astro';
+
+interface Props { entry: Entry; parts: SeriesParts }
+const { entry, parts } = Astro.props;
+const { title, description, status } = entry.data;
+---
+<SiteLayout {title} {description}>
+  <div class="series">
+    <header class="series-header">
+      <a class="backlink" href="/artifacts/">All artifacts</a>
+      <div class="series-intro">
+        <div>
+          <p class="eyebrow">Illustrated series <span aria-hidden="true">/</span> {status}</p>
+          <h1>{title}</h1>
+          <p class="lede">{description}</p>
+        </div>
+        <TokensIllustration />
+      </div>
+      <p class="scope">The series follows a request from tokenization and transformer math through GPU memory, kernels, and serving. Chapters will appear here as they’re reviewed and published.</p>
+    </header>
+
+    <div class="series-body">
+      <div class="chapter-plan">
+        {parts.map(part => (
+          <section class="part" id={'part-' + part.label.toLowerCase()}>
+            <h2><span class="eyebrow">Part {part.label}</span>{part.title}</h2>
+            <ol start={part.chapters[0].number}>
+              {part.chapters.map(({ title, status, entry }) => (
+                <li><div class="chapter-row">
+                  {entry ? <a href={entryUrl(entry)}>{entry.data.title}</a> : <span>{title}</span>}
+                  <span class="chapter-status">{status}</span>
+                </div></li>
+              ))}
+            </ol>
+          </section>
+        ))}
+      </div>
+      <aside class="series-sidebar" aria-label="Series information">
+        <section>
+          <h2>Companion reading</h2>
+          <ul>
+            <li><a href="/notes/what-fits-in-a-kv-cache/">What fits in a KV cache?</a><p>A worked memory budget with an interactive calculator.</p></li>
+            <li><a href="/lab/inference-engineering-lab/">Inference Engineering Lab</a><p>Experimental questions about prefill, decode, and GPU behavior.</p></li>
+          </ul>
+        </section>
+        <section>
+          <h2>Acknowledgments</h2>
+          <p>This series adapts and expands the academic presentation <cite>LLM Inference</cite>, co-presented by Salwa Khattami and Kawtar Sahili at ENSAM Casablanca under the supervision of Prof. Badr Hirchoua.</p>
+        </section>
+      </aside>
+    </div>
+  </div>
+</SiteLayout>
+
+<style>
+  .series { max-width: 62rem; margin: 0 auto; padding: clamp(2.6rem, 6vw, 5rem) 0 4.5rem; }
+  .series-header { padding-bottom: 1.8rem; border-bottom: 1px solid var(--rule); }
+  .series-intro { display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); align-items: center; gap: clamp(1.2rem, 4vw, 3rem); }
+  h1 { font-size: clamp(2.7rem, 6.2vw, 4.7rem); margin: .55rem 0 .8rem; letter-spacing: -.055em; text-wrap: wrap; }
+  .scope { max-width: 65ch; margin-top: 1.15rem; }
+  .series-body { display: grid; grid-template-columns: minmax(0, 2.25fr) minmax(0, 1fr); gap: clamp(2rem, 5.5vw, 4.7rem); margin-top: 2.25rem; align-items: start; }
+  .part + .part { margin-top: 2.05rem; }
+  .part h2 { font-size: clamp(1.55rem, 3vw, 2rem); letter-spacing: -.03em; }
+  .part h2 .eyebrow { margin-bottom: .4rem; }
+  ol { margin: .7rem 0 0; padding-inline: 2.3rem 0; border-block: 1px solid var(--rule); }
+  ol li { padding: .6rem 0; }
+  ol li + li { border-top: 1px solid var(--rule); }
+  ol li::marker { color: var(--accent); font: .86rem var(--mono); }
+  .chapter-row { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: baseline; gap: .3rem .9rem; }
+  .chapter-status { color: var(--muted); font: .82rem/1.45 var(--mono); }
+  .series-sidebar { border-inline-start: 1px solid var(--rule); padding-inline-start: 1.3rem; font-size: 1rem; }
+  .series-sidebar section + section { margin-top: 1.8rem; }
+  .series-sidebar h2 { margin-bottom: .7rem; font-size: 1.35rem; }
+  .series-sidebar ul { margin: 0; padding: 0; list-style: none; }
+  .series-sidebar li + li { margin-top: .8rem; }
+  @media (max-width: 45rem) {
+    .series-intro, .series-body { grid-template-columns: 1fr; }
+    .series-intro :global(.series-plate) { max-width: 28rem; }
+    .series-sidebar { border: 0; border-top: 1px solid var(--rule); padding: 1.35rem 0 0; }
+  }
+  @media (max-width: 29rem) {
+    .chapter-row { grid-template-columns: 1fr; gap: .1rem; }
+  }
+</style>

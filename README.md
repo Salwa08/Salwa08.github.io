@@ -71,6 +71,24 @@ Import article components individually from `src/components/article/`. The KV ca
 
 Shared colors, typography, breakpoints, and reading widths live in `src/styles/global.css`. The theme starts from the system preference and saves a manual selection in local storage. Footer profile links live in `src/layouts/SiteLayout.astro`. Add Substack there once the publication has a public address.
 
+## From Tokens to Silicon
+
+The series landing page at `/artifacts/from-tokens-to-silicon/` uses the five-part outline in `src/lib/series-plan.ts`. Give each reviewed chapter a unique number from that outline. Put its MDX file in `src/content/artifacts/from-tokens-to-silicon/` to keep the chapter URL under the series. In addition to the standard frontmatter fields, add the series membership.
+
+```yaml
+series:
+  id: from-tokens-to-silicon
+  chapter: 4
+  prerequisites:
+    - Familiarity with causal attention
+  relatedNotes:
+    - what-fits-in-a-kv-cache
+```
+
+Prerequisites and related note slugs are optional. Only chapters with `status: Published` and `draft: false` (the default) get public routes. The outline and previous/next links derive their links from these published chapters. Use optional `published` and `updated` dates for verified milestones.
+
+Write sections as Markdown level-two headings and subsections as level-three headings for the chapter table of contents. Use the existing math, figure, and reference components. Interactive figures can use Astro components with static explanations and keyboard-accessible controls. For reproducible examples, include the language or tool version, dependency versions, an invocation, and an expected result beside the code. Review original slides and any third-party material for permission before reusing them.
+
 ## KaTeX advisory
 
 The lockfile uses KaTeX 0.16.47. npm reports four low-severity dependency entries that trace to a single KaTeX advisory, CVE-2026-103923. It describes a trust-check bypass when prototype pollution already exists in the rendering process. KaTeX 0.18.2 contains the upstream fix. [GitHub advisory](https://github.com/advisories/GHSA-238p-pmpm-9mq7)

@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { tokensToSilicon } from './lib/series-plan';
 
 const optionalDate = z.union([z.date(), z.string().min(1).pipe(z.coerce.date())])
   .nullish().transform(value => value ?? undefined);
@@ -20,6 +21,12 @@ function notebookCollection(folder: string) {
       investigationStatus: z.string().trim().min(1).optional(),
       draft: z.boolean().default(false),
       writing: z.boolean().default(false),
+      series: folder === 'artifacts' ? z.object({
+        id: z.literal(tokensToSilicon.id),
+        chapter: z.number().int().positive(),
+        prerequisites: z.array(z.string().trim().min(1)).default([]),
+        relatedNotes: z.array(z.string().trim().min(1)).default([]),
+      }).optional() : z.never().optional(),
     }).transform(({ date, published = date, ...entry }) => ({ ...entry, published })),
   });
 }

@@ -15,8 +15,12 @@ export function entryUrl(entry: Entry) {
   return '/' + paths[entry.collection] + '/' + entry.id + '/';
 }
 
+export function isPublicEntry({ data }: Entry) {
+  return !data.draft && (!data.series || data.status === 'Published');
+}
+
 export async function entries<T extends Collection>(collection: T) {
-  const items = await getCollection(collection, ({ data }) => !data.draft);
+  const items = await getCollection(collection, isPublicEntry);
   return items.sort((a, b) => {
     if (collection === 'notes') {
       const delta = (b.data.published?.valueOf() ?? 0) - (a.data.published?.valueOf() ?? 0);

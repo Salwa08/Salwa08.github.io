@@ -1,12 +1,30 @@
 ---
 import { render } from 'astro:content';
 import ArticleLayout from '../../layouts/ArticleLayout.astro';
+import SeriesLanding from '../../components/series/SeriesLanding.astro';
 import { entries, paths, type Collection } from '../../lib/notebook';
+import { loadSeries } from '../../lib/series';
+import { tokensToSilicon } from '../../lib/series-plan';
+
 export async function getStaticPaths() {
-  const groups = await Promise.all((Object.keys(paths) as Collection[]).map(key => entries(key)));
-  return groups.flat().map(entry => ({ params: { section: paths[entry.collection], id: entry.id }, props: { entry } }));
+  const [groups, series] = await Promise.all([
+    Promise.all((Object.keys(paths) as Collection[]).map(key => entries(key))),
+    loadSeries(),
+  ]);
+  return groups.flat().map(entry => {
+    const isArtifact = entry.collection === 'artifacts';
+    return {
+      params: { section: paths[entry.collection], id: entry.id },
+      props: {
+        entry,
+        parts: isArtifact && entry.id === tokensToSilicon.id ? series.parts : undefined,
+        chapter: isArtifact ? series.contexts.get(entry.id) : undefined,
+      },
+    };
+  });
 }
-const { entry } = Astro.props;
-const { Content } = await render(entry);
+const { entry, parts, chapter } = Astro.props;
+const article = parts ? undefined : await render(entry);
 ---
-<ArticleLayout {entry}><Content /></ArticleLayout>
+{parts && <SeriesLanding {entry} {parts} />}
+{article && <ArticleLayout {entry} {chapter} headings={article.headings}><article.Content /></ArticleLayout>}

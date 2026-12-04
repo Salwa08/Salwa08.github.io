@@ -1,0 +1,16 @@
+---
+import { entryUrl, type Entry } from '../../lib/notebook';
+interface Props { previous?: Entry; next?: Entry }
+const { previous, next } = Astro.props;
+---
+{(previous || next) && (
+  <nav class="chapter-navigation" aria-label="Chapter navigation">
+    {previous && <a rel="prev" href={entryUrl(previous)}><span>Previous chapter</span>{previous.data.title}</a>}
+    {next && <a rel="next" href={entryUrl(next)}><span>Next chapter</span>{next.data.title}</a>}
+  </nav>
+)}
+<style>
+  .chapter-navigation { display: flex; flex-wrap: wrap; gap: 1.2rem 2rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+  a { flex: 1 1 14rem; }
+  span { display: block; color: var(--muted); font: .82rem/1.5 var(--mono); padding-bottom: .15rem; }
+</style>
