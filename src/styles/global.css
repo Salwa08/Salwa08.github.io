@@ -40,7 +40,6 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0; line-heig
 p, figure { margin: 0; }
 .eyebrow, .entry-meta { font-family: var(--mono); color: var(--accent); }
 .eyebrow { display: flex; align-items: center; gap: .6rem; font-size: .75rem; letter-spacing: .13em; line-height: 1.45; text-transform: uppercase; }
-.ruled::before { content: ""; width: 1.85rem; border-top: 1px solid currentColor; }
 .hero { display: grid; grid-template-columns: minmax(0, 1.52fr) minmax(13rem, .85fr); gap: 2rem; align-items: center; padding: clamp(2.35rem, 4.5vw, 4rem) 0 clamp(2.1rem, 3.3vw, 3.1rem); }
 .hero h1 { font-size: clamp(6.5rem, 9.2vw, 8.7rem); line-height: .97; letter-spacing: -.073em; font-style: italic; margin: .75rem 0 .4rem -.06em; }
 .hero h1 span, h1 i { color: var(--accent); }
