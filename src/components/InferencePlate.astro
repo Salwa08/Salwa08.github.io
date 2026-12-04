@@ -1,0 +1,91 @@
+---
+// Draw the package in board coordinates so contacts and traces stay on its plane.
+const contacts = Array.from({ length: 18 }, (_, i) => 5.5 + i * 5.4);
+const rails = Array.from({ length: 7 }, (_, i) => i);
+const tiles = Array.from({ length: 6 }, (_, i) => i);
+---
+
+<svg class="plate" viewBox="0 0 360 180" role="img" aria-label="An isometric GPU package. A silicon die sits on a substrate lined with electrical contacts.">
+  <g stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Contact pads protrude just beyond the lower edge of the substrate. -->
+    <g transform="matrix(.94 .43 -.94 .43 174 54)" fill="var(--paper)">
+      {contacts.map((p) => (
+        <g stroke-width=".95">
+          <rect x={p} y="98" width="2.8" height="9" rx=".7" />
+          <rect x="98" y={p} width="9" height="2.8" rx=".7" />
+        </g>
+      ))}
+    </g>
+
+    <g fill="var(--feature)" stroke-width="1.2">
+      <path d="M76.2 91.7 174 136.4 174 144 76.2 99.3Z"/>
+      <path d="m174 136.4 97.8-44.7v7.6L174 144Z"/>
+      <path d="m77 96.5 97 44.5 97-44.5" fill="none" stroke-width=".7"/>
+    </g>
+    <g transform="matrix(.94 .43 -.94 .43 174 47)" fill="var(--feature)">
+      <rect width="104" height="104" rx="2" stroke-width="1.55"/>
+      <rect x="3.5" y="3.5" width="97" height="97" rx="1" fill="none" stroke-width=".72"/>
+      {[0, 90, 180, 270].map((angle) => (
+        <g transform={`rotate(${angle} 52 52)`}>
+          {rails.map((i) => (
+            <g stroke-width=".8">
+              <path d={`M${23 + 6 * i} 7v${5 + (i % 3) * 2}l4 4v8`} fill="none" />
+              <circle cx={23 + 6 * i} cy="7" r="1.25"/>
+            </g>
+          ))}
+          <circle cx="10" cy="10" r="2.4" stroke-width="1.2"/>
+          <circle cx="10" cy="10" r=".65" fill="currentColor" stroke="none"/>
+          <g fill="var(--paper)" stroke-width=".9">
+            <rect x="76" y="8" width="8" height="3.7"/>
+            <rect x="76" y="14" width="8" height="3.7"/>
+          </g>
+        </g>
+      ))}
+      <rect x="23" y="23" width="58" height="58" fill="var(--paper)" stroke-width="1.25"/>
+    </g>
+
+    <!-- Two beveled edges lift the die above its carrier. -->
+    <g fill="var(--feature)" stroke-width="1.05">
+      <path d="m128.9 82.7 45.1 20.6v6.6l-45.1-20.6Z"/>
+      <path d="m174 103.3 45.1-20.6v6.6L174 109.9Z"/>
+    </g>
+    <g transform="matrix(.94 .43 -.94 .43 174 38)" fill="var(--paper)">
+      <rect x="28" y="28" width="48" height="48" rx="1" stroke-width="1.6"/>
+      <rect x="30.5" y="30.5" width="43" height="43" fill="none" stroke-width=".75"/>
+      {tiles.map((i) => (
+        <g stroke-width=".65" fill="var(--feature)">
+          <rect x={33 + i * 6.2} y="33" width="4.4" height="15.6"/>
+          <rect x={33 + i * 6.2} y="55.5" width="4.4" height="15.6"/>
+          <path d={`M${35.2 + i * 6.2} 35v11.5m0 11.4v11.2`} opacity=".58"/>
+        </g>
+      ))}
+      <path d="M33 51h38m-38 2h38" fill="none" stroke-width=".65"/>
+    </g>
+
+    <g class="leaders" fill="none" stroke-width=".85">
+      <path d="M192 78 220 43.5h22"/>
+      <circle cx="192" cy="78" r="1.7" fill="currentColor" stroke="none"/>
+      <path d="m233 111 14 13h12"/>
+      <circle cx="233" cy="111" r="1.7" fill="currentColor" stroke="none"/>
+    </g>
+  </g>
+  <g class="labels">
+    <text x="247" y="46.5">silicon die</text>
+    <text x="264" y="127">substrate</text>
+  </g>
+</svg>
+
+<style>
+  .plate {
+    display: block;
+    width: 100%;
+    height: auto;
+    color: var(--accent);
+  }
+  .leaders { color: var(--ink); }
+  .labels {
+    fill: var(--ink);
+    font: 10.5px var(--mono, ui-monospace, monospace);
+    letter-spacing: .15px;
+  }
+</style>

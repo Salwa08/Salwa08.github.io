@@ -1,0 +1,36 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import DeskCat from '../components/DeskCat.astro';
+import InferencePlate from '../components/InferencePlate.astro';
+import EntryList from '../components/EntryList.astro';
+import Mark from '../components/Mark.astro';
+import { entries } from '../lib/notebook';
+const [notes, artifacts] = await Promise.all([entries('notes'), entries('artifacts')]);
+---
+<SiteLayout>
+  <header class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow ruled">A personal research notebook</p>
+      <h1>in fieri<span>.</span></h1>
+      <p class="tagline">ml systems &amp; other rabbit holes.</p>
+      <div class="intro">
+        <p>I'm <a href="/about/">Salwa</a>, an AI engineering student in Casablanca. I like taking things apart to understand how they work.</p>
+        <p>This is where I keep my experiments, technical notes, and the occasional rabbit hole that gets out of hand.</p>
+      </div>
+    </div>
+    <figure class="mascot"><DeskCat /><figcaption>my resident reviewer</figcaption></figure>
+  </header>
+  <section class="feature" aria-labelledby="current">
+    <div class="feature-copy">
+      <p class="eyebrow"><Mark name="compass" size={16}/> Current rabbit hole</p>
+      <h2 id="current">Inference engineering</h2>
+      <p>What happens between a prompt and the next token? Following the trail through KV caches, memory bandwidth, and GPU kernels.</p>
+      <a class="text-link" href="/lab/inference-engineering-lab/">Explore the lab</a>
+    </div>
+    <div class="plate-wrap"><InferencePlate /></div>
+  </section>
+  <div class="home-index">
+    <section><div class="index-head"><h2>Recent notes</h2><a href="/notes/" aria-label="View all notes">All notes</a></div><EntryList items={notes.slice(0, 3)} compact /></section>
+    <section><div class="index-head"><h2>Selected artifacts</h2><a href="/artifacts/" aria-label="View all artifacts">All artifacts</a></div><EntryList items={artifacts.slice(0, 2)} compact /></section>
+  </div>
+</SiteLayout>

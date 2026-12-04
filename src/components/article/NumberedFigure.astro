@@ -1,0 +1,10 @@
+---
+interface Props { number: number; id?: string; caption: string }
+const { number, id, caption } = Astro.props;
+---
+<figure {id}><slot /><figcaption><strong>Figure {number}.</strong> {caption}</figcaption></figure>
+<style>
+  figure { margin: 2rem 0; }
+  figcaption { margin-top: .7rem; }
+  strong { font-weight: 600; }
+</style>

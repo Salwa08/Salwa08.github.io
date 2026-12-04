@@ -1,0 +1,111 @@
+---
+import { budgetBytes, budgetLabel, decoder, initialCache, memoryLabel, payloadBytes } from '../../lib/kv-cache';
+
+interface Props { id?: string }
+const { id } = Astro.props;
+const initialBytes = payloadBytes(initialCache);
+const headCounts = [1, 2, 4, 8, 16, decoder.queryHeads];
+---
+<section {id} class="calculator" aria-label="KV cache calculator" data-cache-calculator>
+  <h2>KV cache calculator</h2>
+  <p>Count the keys and values for a {decoder.layers}-layer decoder with {decoder.queryHeads} query heads and {decoder.headWidth} scalars per head.</p>
+
+  <fieldset disabled>
+    <legend>Cache dimensions</legend>
+    <div class="controls">
+      <label>Context length <span>(tokens per sequence)</span>
+        <input name="tokens" type="number" min="1" max="1048576" step="1" inputmode="numeric" required value={initialCache.tokens} />
+      </label>
+      <label>Batch size <span>(sequences)</span>
+        <input name="batch" type="number" min="1" max="1024" step="1" inputmode="numeric" required value={initialCache.batch} />
+      </label>
+      <label>KV heads
+        <select name="kvHeads">{headCounts.map(count =>
+          <option value={count} selected={count === initialCache.kvHeads}>
+            {count === 1 ? 'MQA' : count === decoder.queryHeads ? 'MHA' : 'GQA'} · {count} {count === 1 ? 'head' : 'heads'}
+          </option>)}</select>
+      </label>
+      <label>KV cache precision
+        <select name="scalarBytes">
+          <option value="4">FP32 · 4 bytes</option>
+          <option value="2" selected>FP16 / BF16 · 2 bytes</option>
+          <option value="1">INT8 · 1 byte</option>
+        </select>
+      </label>
+    </div>
+  </fieldset>
+
+  <div class="result" role="status" aria-live="polite" aria-atomic="true">
+    <p class="eyebrow">Cache payload</p>
+    <p class="amount" data-amount>{memoryLabel(initialBytes)}</p>
+    <p data-balance>{budgetLabel(initialBytes)}</p>
+  </div>
+  <meter aria-label="6 GiB cache budget used" min="0" max={budgetBytes} value={initialBytes} aria-valuetext={budgetLabel(initialBytes)}></meter>
+  <noscript><p>The worked example is shown above. Enable JavaScript to change the inputs.</p></noscript>
+  <details>
+    <summary>Assumptions and limitations</summary>
+    <p>Every sequence has the same context length. Each layer stores one key and one value per KV head for every token. The head presets compare different model architectures. MQA shares one KV head across all queries. GQA shares KV heads within groups. MHA gives each query head its own KV head.</p>
+    <p>The full 6 GiB is a hypothetical cache allowance. Model weights, temporary tensors, allocator padding, quantization metadata, and runtime buffers consume additional memory. Sliding windows, shared prefixes, and device sharding change how much cache each device holds.</p>
+  </details>
+</section>
+
+<script>
+  import { budgetBytes, budgetLabel, memoryLabel, payloadBytes } from '../../lib/kv-cache';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-cache-calculator]')) {
+    const fieldset = root.querySelector('fieldset')!;
+    const tokens = fieldset.querySelector<HTMLInputElement>('[name=tokens]')!;
+    const batch = fieldset.querySelector<HTMLInputElement>('[name=batch]')!;
+    const heads = fieldset.querySelector<HTMLSelectElement>('[name=kvHeads]')!;
+    const precision = fieldset.querySelector<HTMLSelectElement>('[name=scalarBytes]')!;
+    const amount = root.querySelector<HTMLElement>('[data-amount]')!;
+    const balance = root.querySelector<HTMLElement>('[data-balance]')!;
+    const meter = root.querySelector('meter')!;
+
+    function refresh() {
+      const invalid = [tokens, batch].filter(input => !input.validity.valid);
+      for (const input of [tokens, batch]) input.setAttribute('aria-invalid', String(!input.validity.valid));
+      meter.hidden = invalid.length > 0;
+      if (invalid.length) {
+        amount.textContent = '—';
+        balance.textContent = invalid.map(input => {
+          const label = input === tokens ? 'Context length' : 'Batch size';
+          return label + ' must be a whole number from 1 to ' + Number(input.max).toLocaleString('en') + '.';
+        }).join(' ');
+        return;
+      }
+      const bytes = payloadBytes({ tokens: tokens.valueAsNumber, batch: batch.valueAsNumber,
+        kvHeads: Number(heads.value), scalarBytes: Number(precision.value) });
+      amount.textContent = memoryLabel(bytes);
+      balance.textContent = budgetLabel(bytes);
+      meter.value = Math.min(bytes, budgetBytes);
+      meter.setAttribute('aria-valuetext', budgetLabel(bytes));
+    }
+    fieldset.disabled = false;
+    fieldset.addEventListener('input', refresh);
+    refresh();
+  }
+</script>
+
+<style>
+  .calculator { margin: 2rem 0; padding: clamp(1rem, 3vw, 1.75rem); background: var(--feature); border: 1px solid var(--rule); border-radius: 3px; }
+  .calculator h2 { margin: 0 0 .65rem; }
+  fieldset { min-width: 0; margin: 1.3rem 0; border: 0; padding: 0; }
+  legend { margin-bottom: .6rem; padding: 0; font: .85rem/1.4 var(--mono); color: var(--accent); }
+  .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .95rem 1.2rem; }
+  label { display: flex; flex-wrap: wrap; align-content: end; align-items: baseline; column-gap: .35rem; font-size: 1rem; }
+  label span { color: var(--muted); font-size: .9rem; }
+  input, select { width: 100%; min-width: 0; margin-top: .3rem; min-height: 2.65rem; padding: .4rem .55rem; border: 1px solid var(--muted); border-radius: 2px; background: var(--paper); color: var(--ink); font: 1rem/1.4 var(--mono); }
+  .result { padding-top: 1.1rem; border-top: 1px solid var(--rule); }
+  .result p { margin: 0; }
+  .result .amount { margin: .2rem 0; color: var(--accent); font: 2.15rem/1.2 var(--display); font-variant-numeric: tabular-nums; }
+  meter { display: block; width: 100%; height: 1.2rem; accent-color: var(--accent); }
+  meter[hidden] { display: none; }
+  meter::-webkit-meter-bar { background: var(--paper); border: 1px solid var(--rule); }
+  meter::-webkit-meter-optimum-value { background: var(--accent); }
+  meter::-moz-meter-bar { background: var(--accent); }
+  details { margin-top: 1.2rem; }
+  summary { cursor: pointer; color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
+  details p { font-size: 1rem; margin-top: .65rem; }
+  @media (max-width: 32rem) { .controls { grid-template-columns: 1fr; } }
+</style>

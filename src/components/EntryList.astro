@@ -1,0 +1,17 @@
+---
+import { entryUrl, type Entry } from '../lib/notebook';
+import Mark from './Mark.astro';
+interface Props { items: Entry[]; compact?: boolean }
+const { items, compact = false } = Astro.props;
+---
+<ul class:list={['entry-list', { compact }]}>
+  {items.map(entry => <li>
+    {entry.collection === 'artifacts' && <span class="artifact-mark"><Mark name={entry.data.kind === 'Illustrated guide' ? 'guide' : 'grid'} size={24}/></span>}
+    <div><a class="entry-title" href={entryUrl(entry)}>{entry.data.title}</a>
+      {!compact && <p>{entry.data.description}</p>}
+      <div class="entry-meta">{entry.data.kind}<span aria-hidden="true">/</span>{entry.data.status}
+        {entry.data.published && <time datetime={entry.data.published.toISOString().slice(0, 10)}>{entry.data.published.toISOString().slice(0, 10)}</time>}
+      </div>
+    </div>
+  </li>)}
+</ul>

@@ -1,0 +1,11 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import EntryList from '../components/EntryList.astro';
+import { entries } from '../lib/notebook';
+const groups = await Promise.all([entries('artifacts'), entries('notes'), entries('experiments')]);
+const works = groups.flat().filter(entry => entry.data.writing);
+---
+<SiteLayout title="Writing" description="Long-form writing from the notebook, including an illustrated guide to LLM inference in progress."><section class="index-page">
+  <p class="eyebrow">Long form</p><h1>Writing<i>.</i></h1><p class="lede">Longer explanations that grow out of the notebook. The first is an illustrated guide to the journey from a prompt to a token.</p>
+  <EntryList items={works}/>
+</section></SiteLayout>

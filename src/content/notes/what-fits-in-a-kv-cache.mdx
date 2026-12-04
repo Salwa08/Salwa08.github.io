@@ -1,0 +1,73 @@
+---
+title: What fits in a KV cache?
+description: A pencil-and-paper memory budget for one more token.
+kind: Technical note
+status: Example
+order: 1
+---
+
+import CacheFigure from '../../components/CacheFigure.astro';
+import KVCacheCalculator from '../../components/article/KVCacheCalculator.astro';
+import MarginNote from '../../components/article/MarginNote.astro';
+import TechnicalCaveat from '../../components/article/TechnicalCaveat.astro';
+import References from '../../components/article/References.astro';
+import RelatedNotes from '../../components/article/RelatedNotes.astro';
+import ResidentReviewer from '../../components/article/ResidentReviewer.astro';
+
+A decoder has just read a prompt and is about to produce a reply. As it processes each new token, its attention layers reuse the keys and values of earlier tokens. Saving them costs memory. How much does the bill grow with each token?
+
+## Count one token first
+
+Consider a decoder with full causal attention in every layer. Take one token in one layer. Each key–value head writes a key vector and a value vector, both of width $d$. With $H$ key–value heads and $s$ bytes per scalar, that pair of writes takes $2Hds$ bytes across all heads.
+
+<CacheFigure number={1} />
+
+Now stack up $L$ identical layers and keep $T$ token positions in each of $B$ independent, equal-length sequences. The dense cache payload in bytes is
+
+$$
+M = 2 L B T H d s.
+$$
+
+Here $H$ counts **key–value heads**. With grouped-query attention, several query heads read the same key and value. A model can therefore have 32 query heads and only eight sets of keys and values to retain. [Ainslie et al.](#gqa)
+
+## Put some numbers on it
+
+<MarginNote>A MiB contains 1,048,576 bytes. Keeping the units binary makes it easier to check the arithmetic by hand.</MarginNote>
+
+Take an illustrative 32-layer decoder with eight key–value heads, 128 scalars per head, and two bytes per scalar. For one sequence, each additional token costs $2 \times 32 \times 8 \times 128 \times 2 = 131{,}072$ bytes, or **128 KiB**. At 4,096 cached tokens, the payload is **512 MiB**.
+
+```python
+def cache_bytes(*, layers, sequences, tokens, kv_heads, width, scalar_bytes):
+    bytes_per_token = 2 * layers * kv_heads * width * scalar_bytes
+    return sequences * tokens * bytes_per_token
+
+
+payload = cache_bytes(
+    layers=32, sequences=1, tokens=4096,
+    kv_heads=8, width=128, scalar_bytes=2,
+)
+assert payload == 512 * 2**20
+```
+
+Keeping the other dimensions fixed, doubling the context to 8,192 tokens would bring this cache to 1 GiB. Serving two independent 4,096-token sequences would use the same payload. Their attention masks and request histories differ, but the number of stored vectors is equal.
+
+<KVCacheCalculator id="calculator" />
+
+<ResidentReviewer>Try doubling the batch size and halving the context length. How many token positions does the cache hold now?</ResidentReviewer>
+
+## From payload to a GPU budget
+
+<TechnicalCaveat title="Live tokens and reserved blocks">
+The equation counts the bytes occupied by live keys and values. A serving engine might reserve whole blocks and leave part of the last block empty. Model weights and temporary tensors also need room on the device.
+</TechnicalCaveat>
+
+A useful first comparison in the lab would be to record live token count alongside allocated cache blocks and see how much of the reserved space those tokens actually occupy.
+
+<References items={[{
+  id: 'gqa',
+  authors: 'Joshua Ainslie et al',
+  title: 'GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints',
+  href: 'https://aclanthology.org/2023.emnlp-main.298/'
+}]} />
+
+<RelatedNotes ids={['prefill-and-decode']} />

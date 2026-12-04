@@ -1,0 +1,35 @@
+---
+import Mark from './Mark.astro';
+---
+<button id="theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false" hidden>
+  <span class="moon"><Mark name="moon" size={18} /></span><span class="sun"><Mark name="sun" size={18} /></span>
+</button>
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('#theme-toggle');
+  if (toggle) {
+    const scheme = window.matchMedia('(prefers-color-scheme: dark)');
+    let chosen = document.documentElement.dataset.theme;
+    function apply(theme: string) {
+      document.documentElement.dataset.theme = theme;
+      toggle?.setAttribute('aria-pressed', String(theme === 'dark'));
+    }
+    apply(chosen || (scheme.matches ? 'dark' : 'light'));
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => {
+      chosen = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      apply(chosen);
+      try { localStorage.setItem('in-fieri-theme', chosen); } catch {}
+    });
+    scheme.addEventListener('change', () => {
+      if (!chosen) apply(scheme.matches ? 'dark' : 'light');
+    });
+  }
+</script>
+<style>
+  button { color: var(--ink); background: transparent; border: 1px solid var(--rule); border-radius: 50%; width: 34px; height: 34px; display:grid; place-content:center; cursor:pointer; }
+  button[hidden], .sun { display:none }
+  button:hover { background: var(--feature) }
+  span { display:flex }
+  :global([data-theme=dark]) .sun { display:flex }
+  :global([data-theme=dark]) .moon { display:none }
+</style>

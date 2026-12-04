@@ -1,0 +1,9 @@
+---
+interface Reference { id: string; authors: string; title: string; href: string }
+interface Props { items: Reference[] }
+const { items } = Astro.props;
+---
+<section aria-label="References">
+  <h2 id="references">References</h2>
+  <ol>{items.map(ref => <li id={ref.id}>{ref.authors}. <a href={ref.href}><cite>{ref.title}</cite></a>.</li>)}</ol>
+</section>

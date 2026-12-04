@@ -1,0 +1,28 @@
+---
+import SiteLayout from './SiteLayout.astro';
+import 'katex/dist/katex.min.css';
+import { paths, sections, type Entry } from '../lib/notebook';
+interface Props { entry: Entry }
+const { entry } = Astro.props;
+const { title, description, kind, status, published, updated, investigationStatus } = entry.data;
+const dates = [{ label: 'Published', date: published }, { label: 'Last updated', date: updated }];
+---
+<SiteLayout {title} {description} article {published} {updated}>
+  <article class="reading">
+    <header><a class="backlink" href={'/' + paths[entry.collection] + '/'}>All {sections[entry.collection].name.toLowerCase()} entries</a>
+      <p class="eyebrow">{kind} <span>/</span> {status}</p>
+      <h1>{title}</h1><p class="lede">{description}</p>
+      {(published || updated || investigationStatus) && <dl class="article-metadata">
+        {dates.map(({ label, date }) => date && <div><dt>{label}</dt><dd><time datetime={date.toISOString().slice(0, 10)}>{date.toISOString().slice(0, 10)}</time></dd></div>)}
+        {investigationStatus && <div><dt>Investigation</dt><dd>{investigationStatus}</dd></div>}
+      </dl>}
+    </header>
+    <div class="prose"><slot /></div>
+  </article>
+</SiteLayout>
+<style>
+  .article-metadata { display: flex; flex-wrap: wrap; gap: .6rem 1.25rem; margin: 1.1rem 0 0; font: .83rem/1.5 var(--mono); }
+  .article-metadata div { display: flex; gap: .5rem; }
+  dt { color: var(--muted); }
+  dd { margin: 0; }
+</style>

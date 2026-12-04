@@ -1,0 +1,15 @@
+---
+import { getEntry } from 'astro:content';
+import { entryUrl } from '../../lib/notebook';
+interface Props { ids: string[] }
+const notes = await Promise.all(Astro.props.ids.map(async id => {
+  const note = await getEntry('notes', id);
+  if (!note) throw new Error('Unknown related note: ' + id);
+  return note;
+}));
+const visible = notes.filter(note => !note.data.draft);
+---
+{visible.length > 0 && <nav aria-label="Related notes">
+  <h2>Related notes</h2>
+  <ul>{visible.map(note => <li><a href={entryUrl(note)}>{note.data.title}</a></li>)}</ul>
+</nav>}

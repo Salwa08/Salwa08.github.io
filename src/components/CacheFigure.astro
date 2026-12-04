@@ -1,0 +1,45 @@
+---
+import NumberedFigure from './article/NumberedFigure.astro';
+interface Props { number?: number }
+const { number = 1 } = Astro.props;
+const positions = ["1", "2", "3", "4"];
+---
+
+<NumberedFigure {number} caption="One layer, one sequence. Four token positions already have keys and values. Processing the fifth appends a column to both rows. Each cell holds a vector for every key–value head.">
+  <div class="cache-grid" aria-hidden="true">
+    <span></span>
+    {positions.map((position) => <span class="position">t{position}</span>)}
+    <span class="position next">t5</span>
+    {["Keys", "Values"].map((row) => (
+      <>
+        <span class="row-label">{row}</span>
+        {positions.map(() => <span class="stored"></span>)}
+        <span class="incoming">+</span>
+      </>
+    ))}
+  </div>
+</NumberedFigure>
+
+<style>
+  .cache-grid {
+    display: grid;
+    grid-template-columns: max-content repeat(5, minmax(0, 1fr));
+    gap: 0.4rem;
+    align-items: center;
+    padding: clamp(0.75rem, 4vw, 2rem);
+    border: 1px solid var(--rule);
+    color: var(--ink);
+    font: 0.875rem/1.4 ui-monospace, monospace;
+  }
+  .position { color: var(--muted); text-align: center; }
+  .row-label { padding-inline-end: 0.4rem; }
+  .stored, .incoming { height: 2rem; border: 1px solid var(--accent); }
+  .stored { background: color-mix(in srgb, var(--accent) 18%, var(--paper)); }
+  .incoming {
+    display: grid;
+    place-items: center;
+    border-style: dashed;
+    color: var(--accent);
+  }
+  .next { color: var(--accent); }
+</style>

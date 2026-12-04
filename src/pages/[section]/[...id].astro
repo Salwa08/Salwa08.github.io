@@ -1,0 +1,12 @@
+---
+import { render } from 'astro:content';
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+import { entries, paths, type Collection } from '../../lib/notebook';
+export async function getStaticPaths() {
+  const groups = await Promise.all((Object.keys(paths) as Collection[]).map(key => entries(key)));
+  return groups.flat().map(entry => ({ params: { section: paths[entry.collection], id: entry.id }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+---
+<ArticleLayout {entry}><Content /></ArticleLayout>

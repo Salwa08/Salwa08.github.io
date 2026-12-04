@@ -1,0 +1,17 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import EntryList from '../../components/EntryList.astro';
+import { entries, paths, sections, type Collection } from '../../lib/notebook';
+export function getStaticPaths() {
+  return (Object.keys(sections) as Collection[]).map(collection => ({
+    params: { section: paths[collection] }, props: { collection },
+  }));
+}
+const { collection } = Astro.props;
+const { name, description } = sections[collection];
+const items = await entries(collection);
+---
+<SiteLayout title={name} description={description}><section class="index-page">
+  <p class="eyebrow">The notebook</p><h1>{name}<i>.</i></h1><p class="lede">{description}</p>
+  <EntryList items={items}/>
+</section></SiteLayout>
