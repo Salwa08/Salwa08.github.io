@@ -1,30 +1,39 @@
 ---
-import { render } from 'astro:content';
+import { getCollection, render } from 'astro:content';
 import ArticleLayout from '../../layouts/ArticleLayout.astro';
 import SeriesLanding from '../../components/series/SeriesLanding.astro';
-import { entries, paths, type Collection } from '../../lib/notebook';
+import { entries, isPublicEntry, paths, type Collection } from '../../lib/notebook';
 import { loadSeries } from '../../lib/series';
 import { tokensToSilicon } from '../../lib/series-plan';
 
 export async function getStaticPaths() {
-  const [groups, series] = await Promise.all([
+  const [groups, series, localDrafts] = await Promise.all([
     Promise.all((Object.keys(paths) as Collection[]).map(key => entries(key))),
     loadSeries(),
+    import.meta.env.DEV
+      ? getCollection('artifacts', entry => Boolean(entry.data.series) && !isPublicEntry(entry))
+      : [],
   ]);
-  return groups.flat().map(entry => {
+  return [...groups.flat(), ...localDrafts].map(entry => {
     const isArtifact = entry.collection === 'artifacts';
+    const membership = entry.data.series;
+    const investigation = membership?.investigation;
+    const candidate = investigation ? series.chapters.get(membership.chapter) : undefined;
+    const parent = candidate && (isPublicEntry(candidate) || import.meta.env.DEV) ? candidate : undefined;
     return {
       params: { section: paths[entry.collection], id: entry.id },
       props: {
         entry,
         parts: isArtifact && entry.id === tokensToSilicon.id ? series.parts : undefined,
-        chapter: isArtifact ? series.contexts.get(entry.id) : undefined,
+        chapter: isArtifact && !investigation ? series.contexts.get(entry.id) ??
+          (membership && { number: membership.chapter }) : undefined,
+        parent,
       },
     };
   });
 }
-const { entry, parts, chapter } = Astro.props;
+const { entry, parts, chapter, parent } = Astro.props;
 const article = parts ? undefined : await render(entry);
 ---
 {parts && <SeriesLanding {entry} {parts} />}
-{article && <ArticleLayout {entry} {chapter} headings={article.headings}><article.Content /></ArticleLayout>}
+{article && <ArticleLayout {entry} {chapter} {parent} headings={article.headings}><article.Content /></ArticleLayout>}

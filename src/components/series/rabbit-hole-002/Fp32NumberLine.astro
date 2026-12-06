@@ -1,0 +1,77 @@
+---
+import FigureFrame from '../chapter-01/FigureFrame.astro';
+import { float32Positions } from './number-line';
+import { formatCount } from '../../../lib/research-format';
+const base = 1e9;
+const displacement = 7;
+const initial = float32Positions(base, displacement);
+const x = (delta: number) => 34 + 440 * delta / initial.span;
+---
+<FigureFrame number={3} title="The floating-point number line" evidence="Analytical demonstration using FP32 rounding"
+  caption="Both positions are converted to FP32 before any rotary phase is computed. Shown ticks are representable positions. Some are omitted when they would overlap.">
+  <rope-number-line>
+    <div class="figure-controls">
+      <label>Base position<select name="base">{[1e7,1e8,base].map(value => <option {value} selected={value === base}>{formatCount(value)}</option>)}</select></label>
+      <label>Relative distance<select name="distance">{[1,displacement,128,1024].map(value => <option {value} selected={value === displacement}>{value}</option>)}</select></label>
+    </div>
+    <svg viewBox="0 0 510 150" aria-hidden="true">
+      <text x="34" y="20">Exact positions</text>
+      <text x="34" y="94">FP32 representation</text>
+      <path class="axis" d="M34 52h440M34 122h440"/>
+      <path d={'M' + x(displacement) + ' 52L34 122'} data-map class="link"/>
+      <path d="M34 52v70" class="link base"/>
+      <path d={initial.ticks.map(tick => 'M' + x(tick) + ' 117v10').join('')} data-ticks class="axis"/>
+      <circle cx="34" cy="52" r="4.5" fill="var(--accent)" />
+      <circle cx={x(displacement)} cy="52" r="4.5" fill="#ad8050" data-exact />
+      <circle cx="34" cy="122" r="4.5" fill="var(--accent)" />
+      <circle cx="34" cy="122" r="7" fill="none" stroke="#ad8050" stroke-width="2" data-rounded />
+      <text x="34" y="144">p</text>
+      <text x="68" y="43" data-distance-label>p + {displacement}</text>
+    </svg>
+    <dl class="spacing" aria-label="Position conversion">
+      <div><dt>Original distance</dt><dd data-original>{displacement}</dd></div>
+      <div><dt>After FP32 conversion</dt><dd data-converted>{initial.displacementAfter}</dd></div>
+      <div><dt>FP32 spacing</dt><dd data-spacing>{initial.spacing}</dd></div>
+    </dl>
+    <output class="figure-readout" aria-live="polite">Both positions round to {formatCount(initial.rounded)}. Their separation disappears.</output>
+  </rope-number-line>
+</FigureFrame>
+<script>
+  import { float32Positions } from './number-line';
+  import { formatCount } from '../../../lib/research-format';
+  customElements.define('rope-number-line', class extends HTMLElement {
+    connectedCallback() {
+      const base = this.querySelector<HTMLSelectElement>('[name=base]')!;
+      const distance = this.querySelector<HTMLSelectElement>('[name=distance]')!;
+      const part = (name: string) => this.querySelector('[data-' + name + ']')!;
+      const output = this.querySelector('output')!;
+      this.addEventListener('change', () => {
+        const input = Number(distance.value);
+        const pair = float32Positions(Number(base.value), input);
+        const x = (delta: number) => 34 + 440 * delta / pair.span;
+        part('map').setAttribute('d','M' + x(input) + ' 52L' + x(pair.displacementAfter) + ' 122');
+        part('ticks').setAttribute('d',pair.ticks.map(tick => 'M' + x(tick) + ' 117v10').join(''));
+        part('exact').setAttribute('cx',String(x(input)));
+        part('rounded').setAttribute('cx',String(x(pair.displacementAfter)));
+        part('distance-label').setAttribute('x',String(Math.max(55,Math.min(425,x(input)))));
+        part('distance-label').textContent = 'p + ' + input;
+        part('original').textContent = formatCount(input);
+        part('converted').textContent = formatCount(pair.displacementAfter);
+        part('spacing').textContent = formatCount(pair.spacing);
+        output.textContent = pair.displacementAfter === 0
+          ? 'Both positions round to ' + formatCount(pair.rounded) + '. Their separation disappears.'
+          : 'The positions round to ' + formatCount(pair.rounded) + ' and ' + formatCount(pair.endpoint) + '.';
+      });
+    }
+  });
+</script>
+<style>
+  svg { width: 100%; display: block; }
+  text { font: 14px var(--mono); fill: var(--ink); }
+  .axis { stroke: var(--muted); fill: none; }
+  .link { stroke: #ad8050; stroke-dasharray: 4 4; fill: none; }
+  .link.base { stroke: var(--accent); }
+  .spacing { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .4rem; border-top: 1px solid var(--rule); margin: .6rem 0; padding-top: .55rem; }
+  dt { color: var(--muted); font-size: .83rem; line-height: 1.35; }
+  dd { margin: .18rem 0 0; font: 1rem/1.5 var(--mono); color: var(--accent); }
+</style>

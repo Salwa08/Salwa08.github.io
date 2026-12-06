@@ -1,0 +1,67 @@
+---
+import FigureFrame from './FigureFrame.astro';
+import examples from './token-examples.json';
+const first = examples.samples[0].tokens.cl100k_base;
+---
+<FigureFrame number={1} title="The tokenizer playground" evidence="Tokenizer output and analytical counts"
+  caption="Compare real token boundaries across two tiktoken encodings. The score-entry count assumes a materialized dense matrix for one head.">
+  <chapter-tokenizer>
+    <ol class="tokens" aria-label="Encoded tokens">
+      {first.map(({ id, text }) => <li><bdi>{text.replaceAll(' ', '␠')}</bdi><span>ID {id}</span></li>)}
+    </ol>
+    <output class="figure-readout" aria-live="polite">{first.length} tokens. {first.length * first.length} dense score entries per head.</output>
+    <fieldset class="figure-controls">
+      <label>Example text
+        <select name="sample">{examples.samples.map(({ text }, i) => <option value={i} dir="auto">{text}</option>)}</select>
+      </label>
+      <label>Encoding
+        <select name="encoding">{examples.encodings.map(name => <option value={name}>{name}</option>)}</select>
+      </label>
+    </fieldset>
+    <p class="figure-note">Six archived examples from OpenAI’s tiktoken {examples.version}. ␠ marks a space. A replacement glyph can mark a token that contains only part of a UTF-8 character.</p>
+    <details><summary>Inspect token bytes</summary>
+      <ol data-bytes>{first.map(({id, bytes}) => <li>ID {id}, <code>{bytes}</code></li>)}</ol>
+    </details>
+  </chapter-tokenizer>
+</FigureFrame>
+
+<script>
+  import examples from './token-examples.json';
+  customElements.define('chapter-tokenizer', class extends HTMLElement {
+    connectedCallback() {
+      const sample = this.querySelector<HTMLSelectElement>('[name=sample]')!;
+      const encoding = this.querySelector<HTMLSelectElement>('[name=encoding]')!;
+      const list = this.querySelector('.tokens')!;
+      const hexList = this.querySelector('[data-bytes]')!;
+      const output = this.querySelector('output')!;
+      const update = () => {
+        const tokens = examples.samples[Number(sample.value)].tokens[encoding.value as 'cl100k_base' | 'o200k_base'];
+        list.replaceChildren(...tokens.map(({ id, text }) => {
+          const item = document.createElement('li');
+          const token = document.createElement('bdi');
+          token.textContent = text.replaceAll(' ', '␠');
+          const tokenId = document.createElement('span');
+          tokenId.textContent = 'ID ' + id;
+          item.append(token, tokenId);
+          return item;
+        }));
+        hexList.replaceChildren(...tokens.map(({id, bytes}) => {
+          const line = document.createElement('li');
+          line.textContent = 'ID ' + id + ', ' + bytes;
+          return line;
+        }));
+        output.textContent = tokens.length + ' tokens. ' + (tokens.length ** 2) + ' dense score entries per head.';
+      };
+      this.addEventListener('change', update);
+      update();
+    }
+  });
+</script>
+
+<style is:global>
+  chapter-tokenizer .tokens { list-style: none; display: flex; flex-wrap: wrap; gap: .45rem; margin: .7rem 0; padding: 0; }
+  chapter-tokenizer .tokens li { padding: .42rem .55rem; background: color-mix(in srgb, var(--accent) 11%, var(--paper)); border: 1px solid var(--rule); border-radius: 2px; overflow-wrap: anywhere; font-family: var(--mono); }
+  chapter-tokenizer .tokens li:nth-child(3n+2) { background: color-mix(in srgb, #ad8551 14%, var(--paper)); }
+  chapter-tokenizer .tokens li:nth-child(3n) { background: color-mix(in srgb, #6a8097 15%, var(--paper)); }
+  chapter-tokenizer li span { display: block; font-size: .78rem; color: var(--muted); }
+</style>

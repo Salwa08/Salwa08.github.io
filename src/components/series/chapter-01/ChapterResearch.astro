@@ -1,0 +1,15 @@
+---
+import ResearchNotes from '../../article/ResearchNotes.astro';
+
+interface Props { id: string }
+const { id } = Astro.props;
+const references = [
+  { id: 'ref-bpe', authors: 'Sennrich, Haddow and Birch', title: 'Neural Machine Translation of Rare Words with Subword Units', href: 'https://aclanthology.org/P16-1162/', publication: 'ACL, 2016.' },
+  { id: 'ref-transformer', authors: 'Vaswani et al.', title: 'Attention Is All You Need', href: 'https://arxiv.org/abs/1706.03762', publication: '2017.' },
+  { id: 'ref-tying', authors: 'Press and Wolf', title: 'Using the Output Embedding to Improve Language Models', href: 'https://aclanthology.org/E17-2025/', publication: 'EACL, 2017.' },
+  { id: 'ref-rope', authors: 'Su et al.', title: 'RoFormer: Enhanced Transformer with Rotary Position Embedding', href: 'https://arxiv.org/abs/2104.09864', publication: '2021 preprint.' },
+];
+---
+<ResearchNotes {id} {references} credits>
+  <p id="methodology-and-limitations">Nine experiments use synthetic tensors on a CPU to isolate attention symmetry, RoPE rounding, and rotated key reuse. Runs sharing a seed reuse tensors. The results do not establish GPU performance, inference latency, or long context model quality.</p>
+</ResearchNotes>

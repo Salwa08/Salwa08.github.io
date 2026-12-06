@@ -1,0 +1,31 @@
+---
+import FigureFrame from '../chapter-01/FigureFrame.astro';
+import { symmetry, formatCount } from '../chapter-01/results';
+
+const rows = symmetry.non_identity_statistics.filter(row => row.condition === 'fixed_mask');
+---
+<FigureFrame number={5} title="The exceptions" evidence="Measured results from Experiment 004"
+  caption="The two acceptance thresholds differ. The passing counts alone cannot explain which inputs agreed or why.">
+  <p>The fixed mask usually disagreed, but some non-identity comparisons still passed.</p>
+  <dl class="exceptions">
+    {rows.map(row => <div>
+      <dt>{row.dtype === 'torch.float32' ? 'FP32' : 'FP64'}</dt>
+      <dd>{formatCount(row.within_tolerance)} of {formatCount(row.samples)} within tolerance</dd>
+      <div class="count-track" aria-hidden="true"><span style={'--width:' + (100 * row.within_tolerance / row.samples) + '%'}></span></div>
+      <dd class="cutoff">Threshold 10<sup>{Math.log10(row.tolerance)}</sup></dd>
+    </div>)}
+  </dl>
+  <p class="figure-note legend"><span>Within tolerance</span><span>Outside tolerance</span></p>
+</FigureFrame>
+<style>
+  .exceptions { display: grid; gap: .65rem; margin: .75rem 0; }
+  .exceptions > div { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: .15rem .6rem; align-items: baseline; }
+  dt { font: .82rem/1.5 var(--mono); }
+  dd { margin: 0; text-align: end; font-size: .91rem; }
+  .count-track { grid-column: 1 / -1; height: .3rem; background: #ad8050; }
+  .count-track span { height: 100%; display: block; width: var(--width); background: var(--accent); }
+  .cutoff { grid-column: 1 / -1; text-align: start; color: var(--muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+  .legend span::before { content: ''; display: inline-block; background: var(--accent); width: .65rem; height: .65rem; margin-inline-end: .35rem; }
+  .legend span + span::before { background: #ad8050; }
+</style>

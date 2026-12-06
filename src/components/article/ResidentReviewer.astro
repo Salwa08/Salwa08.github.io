@@ -1,9 +1,23 @@
-<aside aria-label="Resident reviewer annotation">
-  <img src="/favicon.svg" alt="" width="28" height="28" />
-  <div><span>Resident reviewer</span><slot /></div>
+---
+import DeskCat from '../DeskCat.astro';
+import { reviewerCues, type ReviewerCue, type ReviewerState } from '../../lib/editorial';
+
+interface Props { state?: ReviewerState; cue?: ReviewerCue; margin?: boolean }
+const { state = 'investigating', cue, margin = false } = Astro.props;
+---
+<aside class:list={{ 'reviewer-in-margin': margin }} aria-label="Resident reviewer annotation">
+  <DeskCat variant="portrait" {state} decorative />
+  <div><span>{cue ? reviewerCues[cue] : 'Resident reviewer'}</span><slot /></div>
 </aside>
 <style>
   aside { display: flex; gap: .65rem; align-items: flex-start; margin: 1.35rem 0; color: var(--accent); font: italic 1.06rem/1.5 var(--display); }
-  img { flex: none; }
   span { display: block; font: .78rem/1.5 var(--mono); margin-bottom: .2rem; }
+  @media (min-width: 78rem) {
+    :global(.series-reading) .reviewer-in-margin {
+      display: grid; gap: .25rem; float: inline-end; clear: inline-end;
+      width: var(--chapter-margin); margin-block: .35rem .8rem;
+      margin-inline-end: calc(-1 * (var(--chapter-margin) + var(--chapter-gap)));
+      font-size: .94rem;
+    }
+  }
 </style>

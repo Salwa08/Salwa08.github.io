@@ -1,0 +1,38 @@
+---
+import ResidentReviewer from '../../article/ResidentReviewer.astro';
+const matrices = [
+  [1, .55, .3, .7, .65, .82, .43, .22, .52, .77, .35, .5, .18, .51, .8, .65],
+  [.7, .2, .52, .88, .48, .27, .55, .78, .84, .62, .3, .42, .3, .53, .65, .9],
+];
+---
+<div class="chapter-ending">
+  <ResidentReviewer cue="ongoing" state="sleeping">The tokens are vectors now. The rest of the work is ahead of them.</ResidentReviewer>
+  <aside class="next" aria-label="Chapter 02 preview">
+    <p class="eyebrow"><span>Next</span><span>Chapter 02</span><span>Forthcoming</span></p>
+    <h3>Inside a transformer</h3>
+    <ol class="track" aria-label="Simplified transformer pipeline">
+      <li>
+        <svg viewBox="0 0 48 48" aria-hidden="true">{matrices[0].map((opacity, i) => <rect x={(i % 4) * 12} y={Math.floor(i / 4) * 12} width="10" height="10" {opacity}/>)}</svg>
+        <span>Input vectors</span>
+      </li>
+      <li><span class="block">Attention</span></li>
+      <li><span class="block"><abbr title="Multilayer perceptron">MLP</abbr></span></li>
+      <li>
+        <svg viewBox="0 0 48 48" aria-hidden="true">{matrices[1].map((opacity, i) => <rect x={(i % 4) * 12} y={Math.floor(i / 4) * 12} width="10" height="10" {opacity}/>)}</svg>
+        <span>Contextual vectors</span>
+      </li>
+    </ol>
+    <p>What changes about the vector for <em>blue</em> once it can draw on the rest of the prompt?</p>
+  </aside>
+</div>
+<style>
+  .chapter-ending { margin-block: 1.7rem 2.6rem; }
+  .next { border-block: 1px solid var(--rule); padding-block: .9rem 1.1rem; }
+  .next h3 { margin: .25rem 0 .65rem; }
+  .track { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: clamp(.65rem,3vw,1.75rem); padding: 0; margin: .9rem 0; list-style: none; color: var(--accent); }
+  .track li { display: grid; justify-items: center; grid-template-rows: 3.25rem auto; gap: .35rem; align-items: center; position: relative; text-align: center; font: clamp(.66rem,1.4vw,.83rem)/1.25 var(--mono); }
+  .track svg { width: min(100%, 3rem); fill: currentColor; }
+  .track .block { display: grid; align-items: center; width: 100%; min-height: 2.6rem; border: 1px solid var(--accent); background: var(--feature); }
+  .track li:not(:last-child)::after { content: ''; position: absolute; right: calc(-1 * clamp(.45rem,2.2vw,1.25rem)); top: 1.42rem; width: .37rem; height: .37rem; border-block-start: 1px solid currentColor; border-inline-end: 1px solid currentColor; transform: rotate(45deg); }
+  .next p:last-child { margin-top: .6rem; }
+</style>

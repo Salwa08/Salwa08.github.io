@@ -5,38 +5,82 @@ import type { MarkdownHeading } from 'astro';
 import RelatedNotes from '../components/article/RelatedNotes.astro';
 import ChapterContents from '../components/series/ChapterContents.astro';
 import ChapterNavigation from '../components/series/ChapterNavigation.astro';
-import { paths, sections, type Entry } from '../lib/notebook';
+import RabbitHoleIllustration from '../components/article/RabbitHoleIllustration.astro';
+import { entryUrl, isPublicEntry, paths, sections, type Entry } from '../lib/notebook';
 import type { ChapterContext } from '../lib/series';
 import { tokensToSilicon } from '../lib/series-plan';
-interface Props { entry: Entry; chapter?: ChapterContext; headings?: MarkdownHeading[] }
-const { entry, chapter, headings = [] } = Astro.props;
-const { title, description, kind, status, published, updated, investigationStatus, series } = entry.data;
+interface Props { entry: Entry; chapter?: ChapterContext; parent?: Entry; headings?: MarkdownHeading[] }
+const { entry, chapter, parent, headings = [] } = Astro.props;
+const { title, description, kind, status, published, updated, investigationStatus, socialImage, series } = entry.data;
+const investigation = series?.investigation;
+const seriesUrl = '/artifacts/' + tokensToSilicon.id + '/';
 const dates = [{ label: 'Published', date: published }, { label: 'Last updated', date: updated }];
 ---
-<SiteLayout {title} {description} article {published} {updated}>
-  <article class="reading">
+<SiteLayout {title} {description} article {published} {updated} {socialImage} noindex={!isPublicEntry(entry)}>
+  <article class:list={['reading', series && 'series-reading']}>
     <header>
-      {chapter
-        ? <a class="backlink" href={'/artifacts/' + tokensToSilicon.id + '/'}>From Tokens to Silicon</a>
+      {series
+        ? <a class="backlink" href={seriesUrl}>From Tokens to Silicon</a>
         : <a class="backlink" href={'/' + paths[entry.collection] + '/'}>All {sections[entry.collection].name.toLowerCase()} entries</a>}
-      <p class="eyebrow">{chapter ? 'Chapter ' + chapter.number : kind} <span>/</span> {status}</p>
-      <h1>{title}</h1><p class="lede">{description}</p>
+      <p class="eyebrow"><span>{investigation ? 'Rabbit Hole ' + String(investigation.number).padStart(3, '0') : chapter ? 'Chapter ' + String(chapter.number).padStart(2, '0') : kind}</span><span>{status}</span></p>
+      {investigation ? <div class="investigation-intro">
+        <div><h1>{title}</h1><p class="lede">{description}</p></div>
+        <div class="investigation-plate"><RabbitHoleIllustration subject={investigation.subject} /></div>
+      </div> : <><h1>{title}</h1><p class="lede">{description}</p></>}
+      {investigation && <p class="investigation-info">
+        <span title={'Experiments ' + investigation.experiments.join(', ')}>{investigation.experiments.length} experiments</span>
+        {investigation.sweepMeasurements && <span>{investigation.sweepMeasurements.toLocaleString('en-US')} archived sweep measurements</span>}
+        {investigation.archivedRecords && <span>{investigation.archivedRecords.toLocaleString('en-US')} archived records</span>}
+      </p>}
       {(published || updated || investigationStatus) && <dl class="article-metadata">
         {dates.map(({ label, date }) => date && <div><dt>{label}</dt><dd><time datetime={date.toISOString().slice(0, 10)}>{date.toISOString().slice(0, 10)}</time></dd></div>)}
         {investigationStatus && <div><dt>Investigation</dt><dd>{investigationStatus}</dd></div>}
       </dl>}
     </header>
-    {series && <ChapterContents {headings} prerequisites={series.prerequisites} />}
-    <div class="prose">
-      <slot />
-      {series && series.relatedNotes.length > 0 && <RelatedNotes ids={series.relatedNotes} />}
+    <div class:list={[series && 'chapter-body']}>
+      {series && <div class="chapter-rail"><ChapterContents {headings} prerequisites={series.prerequisites} labels={series.tocLabels} /></div>}
+      <div class="chapter-text">
+        <div class="prose">
+          <slot />
+          {series && series.relatedNotes.length > 0 && <RelatedNotes ids={series.relatedNotes} />}
+        </div>
+        {chapter && <ChapterNavigation previous={chapter.previous} next={chapter.next} />}
+        {investigation && <nav class="investigation-return" aria-label="Parent chapter">
+          {parent ? <a href={entryUrl(parent)}>Back to Chapter {String(series.chapter).padStart(2, '0')}. {parent.data.title}</a>
+            : <a href={seriesUrl}>Back to From Tokens to Silicon</a>}
+        </nav>}
+      </div>
     </div>
-    {chapter && <ChapterNavigation previous={chapter.previous} next={chapter.next} />}
   </article>
 </SiteLayout>
 <style>
+  .series-reading { padding-top: clamp(1.45rem, 3.2vw, 2.75rem); }
+  .series-reading > header { padding-bottom: 1.15rem; margin-bottom: 1.35rem; }
+  .chapter-text { min-width: 0; }
+  .investigation-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(6rem, 10rem); gap: .65rem; align-items: center; }
+  .investigation-intro h1 { font-size: clamp(2.4rem, 5vw, 3.85rem); }
+  .investigation-plate { color: var(--accent); }
+  .investigation-info { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font: .76rem/1.5 var(--mono); color: var(--muted); margin-top: .8rem; }
+  .investigation-return { border-block-start: 1px solid var(--rule); margin-block-start: 1.5rem; padding-block-start: .8rem; }
+  @media (max-width: 35rem) {
+    .investigation-intro { grid-template-columns: minmax(0, 1fr); }
+    .investigation-plate { width: min(8rem, 45%); }
+  }
+  .series-reading :global(.prose [id]) { scroll-margin-block-start: 1.5rem; }
+  .series-reading :global(.prose > h2:first-child) { margin-block-start: 0; }
+  @media (min-width: 78rem) {
+    .series-reading { max-width: none; --chapter-margin: 11rem; --chapter-gap: 2.2rem; }
+    .chapter-body { display: grid; grid-template-columns: var(--chapter-margin) minmax(0, 1fr) var(--chapter-margin); gap: var(--chapter-gap); align-items: start; }
+    .series-reading > header { margin-inline: calc(var(--chapter-margin) + var(--chapter-gap)); }
+    .chapter-rail { position: sticky; inset-block-start: 1.25rem; max-height: calc(100dvh - 2.5rem); overflow-y: auto; scrollbar-width: thin; }
+  }
   .article-metadata { display: flex; flex-wrap: wrap; gap: .6rem 1.25rem; margin: 1.1rem 0 0; font: .83rem/1.5 var(--mono); }
   .article-metadata div { display: flex; gap: .5rem; }
   dt { color: var(--muted); }
   dd { margin: 0; }
+  .reading :global(.chapter-table) { overflow-x: auto; margin: 1.25rem 0; }
+  .reading :global(.chapter-table table) { width: 100%; border-collapse: collapse; }
+  .reading :global(.chapter-table th), .reading :global(.chapter-table td) {
+    border-block-end: 1px solid var(--rule); padding: .4rem .6rem; text-align: start; vertical-align: top;
+  }
 </style>

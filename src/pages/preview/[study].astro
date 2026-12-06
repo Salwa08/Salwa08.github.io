@@ -1,0 +1,55 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import DeskCat from '../../components/DeskCat.astro';
+import RabbitHole from '../../components/article/RabbitHole.astro';
+import ResidentReviewer from '../../components/article/ResidentReviewer.astro';
+import { reviewerStates } from '../../lib/editorial';
+
+export function getStaticPaths() {
+  return import.meta.env.DEV ? [{ params: { study: 'editorial' } }] : [];
+}
+---
+<SiteLayout title="Editorial studies" noindex>
+  <article class="reading">
+    <header>
+      <a class="backlink" href="/artifacts/from-tokens-to-silicon/what-happens-after-you-hit-enter/">Chapter 01 draft</a>
+      <p class="eyebrow">Local review</p>
+      <h1>Editorial studies</h1>
+      <p class="lede">Schrödinger’s black cat, margin asides, and two companion investigations.</p>
+    </header>
+    <div class="prose">
+      <h2>The resident reviewer</h2>
+      <figure class="bookplate">
+        <DeskCat idPrefix="review-bookplate" />
+        <figcaption>The existing bookplate with an occasional blink, tail curl, and ear twitch.</figcaption>
+      </figure>
+      <ul class="portraits" aria-label="Reviewer states">
+        {reviewerStates.map(state => (
+          <li><DeskCat variant="portrait" {state} animate={false} decorative /><span>{state}</span></li>
+        ))}
+      </ul>
+      <h2>Companion engravings</h2>
+      <RabbitHole number={1} title="Attention has a symmetry problem" subject="permutation">
+        Follow the same tokens through two mask arrangements.
+      </RabbitHole>
+      <RabbitHole number={2} title="When geometry meets floating-point arithmetic" subject="rotation">
+        Compare what the rotation identity predicts with what a finite precision calculation returns.
+      </RabbitHole>
+      <h2>Margin asides</h2>
+      <ResidentReviewer cue="observation" state="confused">Does the gap survive a change in token order?</ResidentReviewer>
+      <ResidentReviewer cue="mathematics" state="contemplating">Track which two axes move with the tokens.</ResidentReviewer>
+      <ResidentReviewer cue="experiment" state="investigating">Can a common shift change the computed dot product?</ResidentReviewer>
+      <ResidentReviewer cue="ongoing" state="sleeping">The next experiment is still a question.</ResidentReviewer>
+    </div>
+  </article>
+</SiteLayout>
+
+<style>
+  .bookplate { max-width: 16rem; }
+  .portraits {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: .7rem 1rem;
+    margin: 1.25rem 0 2rem; padding: 1rem 0; border-block: 1px solid var(--rule); list-style: none;
+  }
+  .portraits li { display: grid; justify-items: center; gap: .28rem; }
+  .portraits span { font: .8rem/1.5 var(--mono); text-transform: capitalize; }
+</style>

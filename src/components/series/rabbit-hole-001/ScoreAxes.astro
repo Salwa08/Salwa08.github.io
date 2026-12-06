@@ -1,0 +1,81 @@
+---
+import FigureFrame from '../chapter-01/FigureFrame.astro';
+const original = ['A', 'B', 'C', 'D'];
+const exchanged = ['C', 'B', 'A', 'D'];
+const modes = [
+  { id: 'rows', label: 'Rows only', notation: 'PL' },
+  { id: 'columns', label: 'Columns only', notation: 'LPᵀ' },
+  { id: 'both', label: 'Both axes', notation: 'PLPᵀ' },
+];
+const shade = (query: string, key: string) => (original.indexOf(query) * 3 + original.indexOf(key)) % 4;
+---
+<FigureFrame number={2} title="Both axes move" evidence="Illustrative score entries"
+  caption="Each cell names its query and key. Reindexing both axes carries that pair to its new address.">
+  <attention-score-axes>
+    <fieldset class="axis-picker">
+      <legend class="screenreader">Choose the axes to permute</legend>
+      {modes.map(({id,label,notation}) => <label>
+        <input type="radio" name="score-axis" value={id} data-notation={notation} checked={id === 'both'} /> {label}
+      </label>)}
+    </fieldset>
+    <div class="pair-matrices">
+      {[original, exchanged].map((names, i) => <table data-transformed={i ? '' : undefined}>
+        <caption>{i ? <span data-notation>PLPᵀ</span> : 'Original L'}</caption>
+        <thead><tr><th scope="col"><span class="screenreader">Query</span></th>{names.map(name => <th scope="col" data-key>{name}</th>)}</tr></thead>
+        <tbody>{names.map(query => <tr><th scope="row" data-query>{query}</th>
+          {names.map(key => <td data-shade={shade(query, key)}>{query}{key}</td>)}
+        </tr>)}</tbody>
+      </table>)}
+    </div>
+    <p class="figure-note">Read the query down the left and the key across the top. For example, AC follows query A and key C.</p>
+    <button type="button" aria-pressed="true">Exchange A and C</button>
+    <output class="figure-readout" aria-live="polite">Queries C B A D. Keys C B A D.</output>
+  </attention-score-axes>
+</FigureFrame>
+<script>
+  customElements.define('attention-score-axes', class extends HTMLElement {
+    connectedCallback() {
+      const names = ['A', 'B', 'C', 'D'];
+      const table = this.querySelector('[data-transformed]')!;
+      const button = this.querySelector('button')!;
+      const output = this.querySelector('output')!;
+      const update = () => {
+        const input = this.querySelector<HTMLInputElement>('input:checked')!;
+        const exchange = button.getAttribute('aria-pressed') === 'true';
+        const order = exchange ? [2, 1, 0, 3] : [0, 1, 2, 3];
+        const queries = input.value === 'columns' ? [0, 1, 2, 3] : order;
+        const keys = input.value === 'rows' ? [0, 1, 2, 3] : order;
+        table.querySelector('[data-notation]')!.textContent = input.dataset.notation!;
+        table.querySelectorAll('[data-query]').forEach((cell, i) => cell.textContent = names[queries[i]]);
+        table.querySelectorAll('[data-key]').forEach((cell, i) => cell.textContent = names[keys[i]]);
+        table.querySelectorAll<HTMLTableCellElement>('td').forEach((cell, i) => {
+          const query = queries[Math.floor(i / 4)];
+          const key = keys[i % 4];
+          cell.textContent = names[query] + names[key];
+          cell.dataset.shade = String((query * 3 + key) % 4);
+        });
+        output.textContent = 'Queries ' + queries.map(i => names[i]).join(' ') + '. Keys ' + keys.map(i => names[i]).join(' ') + '.';
+      };
+      this.addEventListener('change', update);
+      button.addEventListener('click', () => {
+        button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
+        update();
+      });
+    }
+  });
+</script>
+<style>
+  .axis-picker { display: flex; flex-wrap: wrap; gap: .25rem .8rem; padding: 0; margin: 0 0 .9rem; border: 0; }
+  .axis-picker label { white-space: nowrap; font-size: .92rem; }
+  input { accent-color: var(--accent); }
+  .pair-matrices { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
+  table { table-layout: fixed; border-spacing: .16rem; border-collapse: separate !important; }
+  caption { color: var(--accent); font: .83rem/1.5 var(--mono); }
+  .pair-matrices :is(th,td) { padding: .27rem .08rem; border: 0; text-align: center; font: clamp(.64rem,1.5vw,.88rem)/1.4 var(--mono); }
+  .pair-matrices td { background: color-mix(in srgb, var(--accent) var(--shade), var(--paper)); }
+  [data-shade="0"] { --shade: 10%; }
+  [data-shade="1"] { --shade: 19%; }
+  [data-shade="2"] { --shade: 29%; }
+  [data-shade="3"] { --shade: 38%; }
+  button { margin-block-start: .45rem; }
+</style>

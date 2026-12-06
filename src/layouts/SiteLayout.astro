@@ -2,12 +2,12 @@
 import '../styles/global.css';
 import Mark from '../components/Mark.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
-interface Props { title?: string; description?: string; article?: boolean; published?: Date; updated?: Date }
-const { title, description = 'Salwa Khattami’s research notebook on machine learning systems, inference engineering, and other rabbit holes.', article, published, updated } = Astro.props;
-const pageTitle = title ? title + ' · in fieri.' : 'in fieri. — Salwa Khattami’s research notebook';
+interface Props { title?: string; description?: string; article?: boolean; published?: Date; updated?: Date; noindex?: boolean; socialImage?: { path: string; alt: string } }
+const { title, description = 'Salwa Khattami’s research notebook on machine learning systems, inference engineering, and other rabbit holes.', article, published, updated, noindex, socialImage } = Astro.props;
+const pageTitle = title ? title + ' | in fieri' : 'in fieri | Salwa Khattami’s research notebook';
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const shareImage = new URL('/social-preview.png', Astro.site);
-const shareImageAlt = 'in fieri. ML systems and other rabbit holes, by Salwa Khattami. An ivory card with a black cat.';
+const shareImage = new URL(socialImage?.path ?? '/social-preview.png', Astro.site);
+const shareImageAlt = socialImage?.alt ?? 'in fieri. ML systems and other rabbit holes, by Salwa Khattami. An ivory card with a black cat.';
 const nav = ['notes', 'lab', 'artifacts', 'writing', 'about'];
 ---
 <!doctype html>
@@ -15,6 +15,7 @@ const nav = ['notes', 'lab', 'artifacts', 'writing', 'about'];
   <head>
     <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
+    {noindex && <meta name="robots" content="noindex" />}
     <meta name="description" content={description} /><meta name="author" content="Salwa Khattami" />
     <link rel="canonical" href={canonical} />
     <link rel="icon" sizes="any" href="/favicon.ico" />

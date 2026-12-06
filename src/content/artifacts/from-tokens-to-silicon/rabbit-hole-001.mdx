@@ -1,0 +1,189 @@
+---
+title: Attention has a symmetry problem.
+description: What changes when we change the order?
+kind: Companion investigation
+status: Published
+order: 3
+socialImage:
+  path: /social/rabbit-hole-001.png
+  alt: The permutation engraving from Rabbit Hole 001 pairs two matrices beside the tunnel.
+slug: from-tokens-to-silicon/rabbit-hole-001
+series:
+  id: from-tokens-to-silicon
+  chapter: 1
+  researchArchive: https://github.com/Salwa08/Salwa08.github.io/tree/master/experiments/from-tokens-to-silicon/chapter-01
+  investigation:
+    number: 1
+    subject: permutation
+    experiments: ['001', '002', '003', '004']
+    sweepMeasurements: 14400
+  tocLabels:
+    two-paths-one-destination: Two paths
+    both-axes-move: Both axes
+    experiment-001-a-first-comparison: 001 First comparison
+    experiment-002-hold-the-inputs-still: 002 Shared inputs
+    experiment-003-move-the-mask: 003 Move the mask
+    experiment-004-test-every-permutation: 004 The sweep
+    the-exceptions: The exceptions
+    still-in-fieri: Still in fieri
+---
+
+import ChapterMarginalia from '../../../components/article/ChapterMarginalia.astro';
+import RabbitHole from '../../../components/article/RabbitHole.astro';
+import ResearchNotes from '../../../components/article/ResearchNotes.astro';
+import ResidentReviewer from '../../../components/article/ResidentReviewer.astro';
+import AttentionFigure from '../../../components/series/chapter-01/AttentionFigure.astro';
+import CommutingAttention from '../../../components/series/rabbit-hole-001/CommutingAttention.astro';
+import ScoreAxes from '../../../components/series/rabbit-hole-001/ScoreAxes.astro';
+import ErrorPlot from '../../../components/series/rabbit-hole-001/ErrorPlot.astro';
+import MaskExceptions from '../../../components/series/rabbit-hole-001/MaskExceptions.astro';
+import { symmetry, formatCount } from '../../../components/series/chapter-01/results';
+
+export const counts = symmetry.counts;
+export const design = symmetry.design;
+export const references = [
+  { id: 'ref-transformer', authors: 'Vaswani et al.', title: 'Attention Is All You Need', href: 'https://arxiv.org/abs/1706.03762', publication: '2017.' },
+  { id: 'ref-set-transformer', authors: 'Lee et al.', title: 'Set Transformer: A Framework for Attention-based Permutation-Invariant Neural Networks', href: 'https://proceedings.mlr.press/v97/lee19d.html', publication: 'ICML, 2019.' },
+];
+
+## Two paths, one destination?
+
+*Dog bites man* and *man bites dog* use the same words in a different order. Chapter 01 asks how a model can use that order. Here I wanted to pin down what the attention operation itself does when the rows move.
+
+Imagine following the tokens through an unmasked attention layer with no positional terms. We can exchange the first and last input rows before applying attention, or apply attention and exchange the corresponding output rows afterward. In exact arithmetic those two paths meet.
+
+<CommutingAttention />
+
+That is **permutation equivariance**. The output rearranges with the input. With **permutation invariance**, the output would stay the same after the rearrangement. The distinction matters because attention returns a vector for each row. The row for *dog* moves with *dog*.
+
+<ChapterMarginalia label="From the literature" href="#ref-set-transformer">The Set Transformer uses equivariant attention blocks and a separate invariant readout for sets.</ChapterMarginalia>
+
+## Both axes move
+
+Write the token vectors as rows of $X\in\mathbb R^{S\times d}$. Each row uses the same projection matrices, which lets a permutation $P$ reorder queries, keys, and values together.
+
+$$
+\begin{aligned}
+Q &= XW_Q, & Q' &= PQ,\\
+K &= XW_K, & K' &= PK,\\
+V &= XW_V, & V' &= PV.
+\end{aligned}
+$$
+
+<ChapterMarginalia label="Primary source" href="#ref-transformer">See §3.2.1 of the Transformer paper for scaled dot-product attention.</ChapterMarginalia>
+
+Let $L=QK^\top/\sqrt{d_k}$, with $d_k$ the key width. A row of $L$ belongs to a query and a column belongs to a key. Because we reordered both sets of vectors, both axes transform.
+
+$$
+\begin{aligned}
+L'&=\frac{(PQ)(PK)^\top}{\sqrt{d_k}}\\
+&=P\left(\frac{QK^\top}{\sqrt{d_k}}\right)P^\top\\
+&=PLP^\top.
+\end{aligned}
+$$
+
+<ScoreAxes />
+
+Write $p(i)$ for the original index now at row $i$, and let $\sigma$ denote row-wise softmax. In the permuted score matrix, entry $(i,j)$ comes from $L_{p(i),p(j)}$. The softmax denominator sums over all keys in that row. Changing their order leaves the sum unchanged in exact arithmetic. Write $U=\sigma(PLP^\top)$ for the permuted attention weights.
+
+$$
+\begin{aligned}
+U_{ij}
+&=\frac{\exp L_{p(i),p(j)}}{\sum_\ell \exp L_{p(i),p(\ell)}}\\
+&=\bigl[P\,\sigma(L)P^\top\bigr]_{ij}.
+\end{aligned}
+$$
+
+Now multiply by the reordered values. The column permutation of the attention weights and the row permutation of the values cancel because $P^\top P=I$.
+
+$$
+\begin{aligned}
+A(PX)
+ &=\sigma(PLP^\top)\,PV\\
+ &=P\,\sigma(L)\,P^\top PV\\
+ &=PA(X).
+\end{aligned}
+$$
+
+The proof allows arbitrary permutations of the input rows. It assumes position-independent projections and no other position-dependent terms in the attention operation.
+
+## Experiment 001. A first comparison
+
+With one synthetic input and one permutation, the archived FP64 run measured a maximum absolute output difference of $1.776357\times10^{-15}$ for unmasked attention and about $6.109023$ with a fixed causal mask. For the masked comparison, both outputs use the same chronological mask in their own row order. That means the mask can select different keys for the same token.
+
+<ResidentReviewer state="investigating" cue="experiment" margin>
+If I line up the output rows again, what else needs to line up?
+</ResidentReviewer>
+
+Experiment 001 compares masking conditions in FP64. Comparing it with separately generated FP32 tensors would change the inputs as well as the arithmetic. Even a shared seed does not make independently generated FP32 and FP64 tensors a controlled pair.
+
+## Experiment 002. Hold the inputs still
+
+I used one set of FP64 reference tensors for $X,W_Q,W_K,W_V$ and cast those references to FP32. Each precision now starts from the same underlying draws. The comparison still includes the rounding of the inputs on cast, along with the rounding of the subsequent operations.
+
+In the paired check, the unmasked discrepancy was $4.768372\times10^{-7}$ in FP32. The FP64 result matched Experiment 001. The fixed-mask discrepancy stayed at the Experiment 001 scale in both precisions. That suggested testing the visibility pattern directly.
+
+## Experiment 003. Move the mask
+
+A chronological causal mask is attached to the presented sequence positions. If we move the tokens while keeping that mask fixed, a token can gain or lose accessible keys. Instead, we can move the original visibility pattern along with the tokens.
+
+<AttentionFigure number={3} includeUnmasked />
+
+Let $M$ be the additive mask with $0$ for accessible pairs and $-\infty$ for blocked pairs. Write $\widetilde M=PMP^\top$ as shorthand for **reindexing** both axes, so $\widetilde M_{ij}=M_{p(i),p(j)}$. For a mask containing $-\infty$, this denotes a gather, such as `mask[p][:, p]` in the archived boolean implementation. Literal dense multiplication would encounter terms such as $0\cdot(-\infty)$.
+
+With at least one visible key in each row, row-wise softmax is defined. The masked score matrix for the reordered input is the original masked score matrix reindexed on both axes.
+
+$$
+L' + \widetilde M = [L+M]_{p,p}.
+$$
+
+Applying the same softmax identity and multiplying by $PV$ gives the joint identity.
+
+$$
+\begin{aligned}
+&A(PX;\widetilde M)\\
+ &=\sigma([L+M]_{p,p})\,PV\\
+ &=P\,\sigma(L+M)\,P^\top PV\\
+ &=PA(X;M).
+\end{aligned}
+$$
+
+The jointly transformed mask carries the original relationships. It generally ceases to be triangular in the new order. A fresh chronological mask for the new order would restore the triangle and change those relationships again.
+
+Experiment 003 tested all three conditions with the same input and permutation as the earlier FP64 checks. The maximum absolute discrepancy with the jointly transformed mask was $4.440892\times10^{-16}$. These discrepancies describe the computation in floating point. The proof describes the operation in exact arithmetic.
+
+## Experiment 004. Test every permutation
+
+One input is enough to see the mechanism. I wanted to know whether the numerical pattern held across many inputs and reorderings. The archived sweep combines {design.seeds.count} seeds, all {design.permutations_per_seed_and_dtype} permutations of four tokens, two precisions, and three conditions. That gives {formatCount(counts.measurements)} records. All {formatCount(counts.identity_measurements)} identity controls returned zero error. Removing them leaves {formatCount(counts.non_identity_measurements)} records.
+
+For each input I measured the maximum absolute elementwise difference between the newly computed output and the baseline output reordered to match it. The unmasked condition uses an unmasked baseline. Both masked conditions use the original causal baseline. The quantity measures differences in **output vectors**.
+
+<ErrorPlot />
+
+Switching to FP64 moves the unmasked and transformed-mask points toward smaller errors. The fixed-mask median barely moves. A different set of visible keys is a structural change, so its effect can persist even when rounding errors shrink.
+
+## The exceptions
+
+A broken general identity can still hold approximately for particular inputs. In the fixed-mask condition, a small number of comparisons passed the tolerance used for their dtype.
+
+<MaskExceptions />
+
+A restored or removed key could carry very little softmax weight. Different mixtures could also produce nearly equal value vectors. Those are possible explanations for individual cases, and this sweep did not isolate them. The acceptance thresholds also differ, so the difference in passing counts cannot be assigned solely to numerical precision.
+
+## Still in fieri
+
+The question I started with was about moving tokens. The answer depends on what else moves. Unmasked attention follows the rows. Masked attention follows them when we also carry the original visibility relationships along. Once positions contribute to the scores, there is another structure to keep track of.
+
+<ResidentReviewer state="sleeping" cue="ongoing">
+The mask has told us which keys are visible. Next comes what position does to their scores.
+</ResidentReviewer>
+
+<RabbitHole number={2} title="When geometry meets floating-point arithmetic" subject="rotation" metadata="Experiments 005 to 009" companion={{ collection: 'artifacts', id: 'from-tokens-to-silicon/rabbit-hole-002' }}>
+If a common shift should disappear from a rotary dot product, where does floating-point arithmetic make it show up again?
+</RabbitHole>
+
+## Behind the investigation
+
+<ResearchNotes id="from-tokens-to-silicon/rabbit-hole-001" references={references}>
+  <p id="methodology-and-limitations">The archived runs use a single attention head, standard-normal synthetic inputs and projections, and CPU PyTorch. The sweep reuses each seed’s tensors across permutations, so the comparisons within a seed are correlated. The results apply to this setup and do not establish trained-model behavior, GPU performance, or inference latency.</p>
+</ResearchNotes>

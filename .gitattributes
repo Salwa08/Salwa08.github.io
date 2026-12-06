@@ -1,0 +1,6 @@
+# The deterministic validators record SHA-256 hashes of the exact CSV bytes.
+/experiments/from-tokens-to-silicon/chapter-01/results/*.csv -text
+# Preserve the original bytes of the nine archived experiments.
+/experiments/from-tokens-to-silicon/chapter-01/[0-9][0-9]_*.py -text
+# Keep deterministic summary hashes stable across checkouts.
+/experiments/from-tokens-to-silicon/chapter-01/*_summary.json text eol=lf

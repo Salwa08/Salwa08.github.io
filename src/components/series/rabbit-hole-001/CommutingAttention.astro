@@ -1,0 +1,72 @@
+---
+import FigureFrame from '../chapter-01/FigureFrame.astro';
+const tokens = ['dog', 'bites', 'man'];
+const outputs = ['a₁', 'a₂', 'a₃'];
+const order = [2, 1, 0];
+---
+<FigureFrame number={1} title="Two paths, one destination?" evidence="Exact arithmetic"
+  caption="The paths give the same ordered output under unmasked attention without positional terms. Matching colors track rows. The output labels stand for vectors without giving numerical values.">
+  <attention-paths>
+    <div class="square-scheme">
+      <section aria-label="Original input">
+        <p class="math-tag">X</p>
+        <ol class="chips" aria-label="Input rows">{tokens.map((name, i) => <li data-identity={i}>{name}</li>)}</ol>
+      </section>
+      <div class="across" aria-label="Permute with P"><span>P</span><i aria-hidden="true"></i></div>
+      <section aria-label="Permuted input">
+        <p class="math-tag">PX</p>
+        <ol class="chips" data-destination="tokens" aria-label="Permuted input rows">{order.map(i => <li data-identity={i}>{tokens[i]}</li>)}</ol>
+      </section>
+      <div class="down">Attention</div><span aria-hidden="true"></span><div class="down">Attention</div>
+      <section aria-label="Original output">
+        <p class="math-tag">A(X)</p>
+        <ol class="chips" aria-label="Original output rows">{outputs.map((name, i) => <li data-identity={i}>{name}</li>)}</ol>
+      </section>
+      <div class="across" aria-label="Permute outputs with P"><span>P</span><i aria-hidden="true"></i></div>
+      <section aria-label="Permuted output">
+        <p class="math-tag">A(PX)</p>
+        <ol class="chips" data-destination="outputs" aria-label="Reordered output rows">{order.map(i => <li data-identity={i}>{outputs[i]}</li>)}</ol>
+        <p class="same math-tag">= PA(X)</p>
+      </section>
+    </div>
+    <button type="button" aria-pressed="true">Exchange dog and man</button>
+    <output class="screenreader" aria-live="polite">Input order: man, bites, dog. Output order: a₃, a₂, a₁.</output>
+  </attention-paths>
+</FigureFrame>
+<script>
+  customElements.define('attention-paths', class extends HTMLElement {
+    connectedCallback() {
+      const button = this.querySelector('button')!;
+      const ordered = [...this.querySelectorAll('ol')].filter(list => !list.hasAttribute('data-destination'));
+      const destinations = this.querySelectorAll('[data-destination]');
+      const output = this.querySelector('output')!;
+      button.addEventListener('click', () => {
+        const exchanged = button.getAttribute('aria-pressed') !== 'true';
+        button.setAttribute('aria-pressed', String(exchanged));
+        const order = exchanged ? [2, 1, 0] : [0, 1, 2];
+        const rows = ordered.map(list => order.map(i => list.children[i].cloneNode(true)));
+        destinations.forEach((destination, i) => destination.replaceChildren(...rows[i]));
+        output.textContent = 'Input order: ' + rows[0].map(node => node.textContent).join(', ') + '. Output order: ' + rows[1].map(node => node.textContent).join(', ') + '.';
+      });
+    }
+  });
+</script>
+<style>
+  .square-scheme { display: grid; grid-template-columns: minmax(0,1fr) clamp(1.15rem,5vw,2.8rem) minmax(0,1fr); gap: .3rem .42rem; align-items: start; padding: .4rem 0; }
+  .math-tag { margin: 0; text-align: center; color: var(--accent); font: italic 1.1rem/1.5 var(--display); }
+  .chips { margin: .2rem 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .2rem; }
+  .chips li { border: 1px solid var(--rule); padding: .4rem .05rem; color: var(--ink); text-align: center; font: clamp(.67rem,1.5vw,.9rem)/1.35 var(--mono); }
+  [data-identity="0"] { background: color-mix(in srgb, var(--accent) 27%, var(--paper)); }
+  [data-identity="1"] { background: color-mix(in srgb, #ab7d43 28%, var(--paper)); }
+  [data-identity="2"] { background: color-mix(in srgb, #637f9e 32%, var(--paper)); }
+  .across, .down { color: var(--accent); text-align: center; font: .81rem/1.3 var(--mono); }
+  .across { display: grid; align-self: start; margin-top: 1.2rem; gap: .22rem; }
+  .across i { position: relative; border-top: 1px solid currentColor; margin-inline: .1rem; }
+  .across i::after, .down::after { content: ''; position: absolute; width: .36rem; height: .36rem; border-block-start: 1px solid currentColor; border-inline-end: 1px solid currentColor; }
+  .across i::after { right: 0; top: -.21rem; transform: rotate(45deg); }
+  .down { position: relative; justify-self: center; border-block: 1px solid var(--rule); padding: .3rem .4rem; margin: .6rem 0 .95rem; }
+  .down::before { content: ''; position: absolute; bottom: -.68rem; left: 50%; height: .65rem; border-inline-start: 1px solid currentColor; }
+  .down::after { bottom: -.69rem; left: calc(50% - .16rem); transform: rotate(135deg); }
+  .same { margin-top: .35rem; }
+  button { margin-block-start: .65rem; }
+</style>

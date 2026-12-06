@@ -1,0 +1,106 @@
+---
+import FigureFrame from './FigureFrame.astro';
+import { sinusoidal } from './models';
+const initial = 12;
+const maximum = 256;
+const pairs = [0, 1, 2, 3];
+import { sinusoidPath } from './models';
+---
+<FigureFrame number={5} title="Position as frequencies" evidence="Analytical demonstration"
+  caption="Four coordinate pairs of an eight-dimensional encoding. The clock hands and the curve markers follow the same position.">
+  <chapter-frequencies>
+    <div class="frequency-plates">
+      {pairs.map(pair => {
+        const value = sinusoidal(initial, pair);
+        return <div class="frequency-plate" data-pair={pair}>
+          <p class="plate-label"><span>Pair {pair + 1}</span><span>{value.frequency.toPrecision(1)} rad/token</span></p>
+          <svg viewBox="0 0 100 100" class="clock" aria-hidden="true">
+            <circle cx="50" cy="50" r="40" fill="none" stroke="var(--accent)"/>
+            <path d="M10 50h80M50 10v80" stroke="var(--rule)"/>
+            <line data-hand x1="50" y1="50" x2={50 + 36 * value.cos} y2={50 - 36 * value.sin} stroke="var(--accent)" stroke-width="2"/>
+            <circle cx="50" cy="50" r="2.1" fill="var(--ink)"/>
+          </svg>
+          <svg viewBox="0 0 256 54" class="wave" aria-hidden="true">
+            <path d="M0 27h256" stroke="var(--rule)"/>
+            <path d={sinusoidPath(pair, 'sin', 0, maximum)} class="sine" data-wave="sin"/>
+            <path d={sinusoidPath(pair, 'cos', 0, maximum)} class="cosine" data-wave="cos"/>
+            <path data-cursor d={'M' + initial + ' 1v52'} stroke="var(--ink)" opacity=".5"/>
+            <circle data-dot="sin" cx={initial} cy={27 - 22 * value.sin} r="2.2" fill="var(--accent)"/>
+            <circle data-dot="cos" cx={initial} cy={27 - 22 * value.cos} r="2.2" fill="var(--ink)"/>
+          </svg>
+        </div>;
+      })}
+    </div>
+    <p class="figure-note">Solid is sine, dashed is cosine. <span data-range>All plots show positions 0 to {maximum}.</span></p>
+    <div class="figure-controls"><label>Position <input name="position" type="range" min="0" max={maximum} value={initial} /></label></div>
+    <label class="zoom"><input name="zoom" type="checkbox"/> Zoom in on the two faster waves</label>
+    <output class="figure-readout" aria-live="polite">Position {initial}</output>
+    <details><summary>Inspect all eight coordinates</summary>
+      <div class="figure-table" tabindex="0" role="region" aria-label="Sinusoidal encoding components">
+        <table>
+          <thead><tr><th scope="col">Pair</th><th scope="col">Sine</th><th scope="col">Cosine</th></tr></thead>
+          <tbody>{pairs.map(pair => <tr><th scope="row">{pair + 1}</th>
+            {(['sin', 'cos'] as const).map(key => <td data-value={key}>{sinusoidal(initial, pair)[key].toFixed(5)}</td>)}
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </details>
+  </chapter-frequencies>
+</FigureFrame>
+<script>
+  import { sinusoidal, sinusoidPath } from './models';
+  customElements.define('chapter-frequencies', class extends HTMLElement {
+    connectedCallback() {
+      const position = this.querySelector<HTMLInputElement>('[name=position]')!;
+      const zoom = this.querySelector<HTMLInputElement>('[name=zoom]')!;
+      const range = this.querySelector('[data-range]')!;
+      const output = this.querySelector('output')!;
+      const rows = this.querySelectorAll('tbody tr');
+      const plates = this.querySelectorAll('[data-pair]');
+      const maximum = Number(position.max);
+      const widePaths = [...plates].slice(0, 2).map(plate =>
+        ['sin', 'cos'].map(key => plate.querySelector('[data-wave=' + key + ']')!.getAttribute('d')!));
+      const update = () => {
+        const p = position.valueAsNumber;
+        const span = 24;
+        const start = Math.max(0, Math.min(maximum - span, p - span / 2));
+        range.textContent = zoom.checked
+          ? 'Pairs 1 and 2 show positions ' + start + ' to ' + (start + span) + '. Pairs 3 and 4 keep the full range.'
+          : 'All plots show positions 0 to ' + maximum + '.';
+        output.textContent = 'Position ' + p;
+        plates.forEach((plate, index) => {
+          const values = sinusoidal(p, index);
+          const zoomed = zoom.checked && index < 2;
+          const marker = zoomed ? (p - start) * 256 / span : p;
+          const hand = plate.querySelector('[data-hand]')!;
+          hand.setAttribute('x2', String(50 + 36 * values.cos));
+          hand.setAttribute('y2', String(50 - 36 * values.sin));
+          plate.querySelector('[data-cursor]')!.setAttribute('d', 'M' + marker + ' 1v52');
+          for (const key of ['sin', 'cos'] as const) {
+            const dot = plate.querySelector('[data-dot=' + key + ']')!;
+            dot.setAttribute('cx', String(marker));
+            dot.setAttribute('cy', String(27 - 22 * values[key]));
+            rows[index].querySelector('[data-value=' + key + ']')!.textContent = values[key].toFixed(5);
+            if (index < 2) plate.querySelector('[data-wave=' + key + ']')!.setAttribute('d',
+              zoomed ? sinusoidPath(index, key, start, span) : widePaths[index][key === 'sin' ? 0 : 1]);
+          }
+        });
+      };
+      position.addEventListener('input', update);
+      zoom.addEventListener('change', update);
+      update();
+    }
+  });
+</script>
+<style>
+  .frequency-plates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem 1.2rem; }
+  .frequency-plate { border-block-start: 1px solid var(--rule); padding-top: .4rem; }
+  .plate-label { display: flex; flex-wrap: wrap; gap: .15rem .65rem; font: .77rem/1.4 var(--mono); color: var(--muted); margin: 0; }
+  .zoom { display: inline-flex; gap: .45rem; align-items: baseline; color: var(--accent); }
+  .zoom input { accent-color: var(--accent); }
+  .clock { width: min(100%, 7rem); margin-inline: auto; display: block; }
+  .wave { display: block; width: 100%; }
+  .sine, .cosine { fill: none; stroke-width: 1.15; }
+  .sine { stroke: var(--accent); }
+  .cosine { stroke: var(--ink); stroke-dasharray: 2 1.2; opacity: .72; }
+</style>

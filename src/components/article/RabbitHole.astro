@@ -1,0 +1,49 @@
+---
+import { getEntry } from 'astro:content';
+import { entryUrl, isPublicEntry, type Collection } from '../../lib/notebook';
+import RabbitHoleIllustration from './RabbitHoleIllustration.astro';
+
+interface Props {
+  number: number;
+  title: string;
+  subject?: 'spiral' | 'permutation' | 'rotation';
+  metadata?: string;
+  companion?: { collection: Collection; id: string };
+}
+const { number, title, companion, subject, metadata } = Astro.props;
+const entry = companion && await getEntry(companion.collection, companion.id);
+const publiclyVisible = entry && isPublicEntry(entry);
+const localDraft = entry && import.meta.env.DEV && entry.data.series?.investigation && !publiclyVisible;
+const href = entry && (publiclyVisible || localDraft) ? entryUrl(entry) : undefined;
+const label = 'Rabbit Hole ' + String(number).padStart(3, '0');
+---
+<aside class="rabbit-hole" aria-label={label}>
+  <div class="rabbit-hole-text">
+    <p class="eyebrow">{label}{!publiclyVisible && <span>{localDraft ? 'Draft' : 'Forthcoming'}</span>}</p>
+    <h3>{title}</h3>
+    <div><slot /></div>
+    {metadata && <p class="rabbit-hole-meta">{metadata}</p>}
+    {href && <a {href} aria-label={(localDraft ? 'Review the local draft of ' : 'Follow ') + label}>{localDraft ? 'Review the local draft' : 'Follow the rabbit hole'}</a>}
+  </div>
+  <div class="rabbit-hole-plate">
+    <slot name="illustration"><RabbitHoleIllustration {subject} /></slot>
+  </div>
+</aside>
+
+<style>
+  .rabbit-hole {
+    display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: center;
+    gap: .55rem 1.1rem; margin-block: 2rem; padding: 1rem 0;
+    border-block: 1px solid var(--rule);
+  }
+  .rabbit-hole .eyebrow { flex-wrap: wrap; gap: .35rem .65rem; }
+  .rabbit-hole h3 { margin: .42rem 0 .55rem; font-size: clamp(1.3rem, 3vw, 1.65rem); }
+  .rabbit-hole-meta { color: var(--muted); font: .72rem/1.45 var(--mono); }
+  .eyebrow span { color: var(--muted); letter-spacing: .04em; text-transform: none; }
+  .rabbit-hole-plate { color: var(--accent); min-width: 0; }
+  .rabbit-hole-plate :global(svg) { display: block; width: 100%; height: auto; }
+  @media (max-width: 31rem) {
+    .rabbit-hole { grid-template-columns: 1fr; }
+    .rabbit-hole-plate { width: min(70%, 11rem); justify-self: end; }
+  }
+</style>

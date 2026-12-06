@@ -1,0 +1,24 @@
+---
+import examples from './token-examples.json';
+const prompt = examples.samples[0];
+const tokens = prompt.tokens.cl100k_base;
+---
+<figure class="prompt-pipeline" aria-label="From prompt text to embedding vectors">
+  <ol>
+    <li><span>Text</span><b>{prompt.text}</b></li>
+    <li><span>Tokens</span><div class="specimens">{tokens.map(({text}) => <code>{text.replaceAll(' ', '␠')}</code>)}</div></li>
+    <li><span>Token IDs</span><div class="specimens">{tokens.map(({id}) => <code>{id}</code>)}</div></li>
+    <li><span>Vectors</span><div class="specimens"><code>E[{tokens[0].id}] → [0.75, −0.25, 0.50, …]</code></div></li>
+  </ol>
+  <figcaption>Archived <code>cl100k_base</code> segmentation and IDs. ␠ marks a space. The vector shown for the first token is schematic.</figcaption>
+</figure>
+<style>
+  ol { padding: .55rem 0; margin: 0; list-style: none; border-block: 1px solid var(--rule); }
+  li { display: grid; grid-template-columns: 6.25rem minmax(0,1fr); gap: .25rem .8rem; align-items: baseline; padding: .32rem 0; }
+  li + li { border-top: 1px dotted var(--rule); }
+  li > span { color: var(--accent); font: .77rem/1.5 var(--mono); }
+  .specimens { display: flex; flex-wrap: wrap; gap: .25rem; min-width: 0; }
+  .specimens code { font-size: .78rem; }
+  figcaption { margin-block-start: .55rem; }
+  @media (max-width: 27rem) { li { grid-template-columns: 1fr; } }
+</style>

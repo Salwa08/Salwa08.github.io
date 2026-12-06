@@ -1,0 +1,53 @@
+---
+import FigureFrame from './FigureFrame.astro';
+import { vocabularyCosts } from './models';
+const independent = vocabularyCosts(128_000, 4096, 2, false);
+const shared = vocabularyCosts(128_000, 4096, 2, true);
+const units = (value: number) => value.toLocaleString('en-US') + ' MiB';
+---
+<FigureFrame number={3} title="What weight tying shares" evidence="Analytical calculation"
+  caption="At 128,000 entries and width 4,096 in FP16, sharing the matrix halves this weight payload. Both layouts still perform the same dense output projection.">
+  <div class="weight-pair">
+    {[false, true].map(tied => <section>
+      <h4>{tied ? 'Shared parameters' : 'Independent parameters'}</h4>
+      <svg viewBox="0 0 228 102" aria-hidden="true">
+        <text x="51" y="15">Input lookup</text><text x="177" y="15">Output logits</text>
+        {tied ? (
+          <>
+            <path class="weight-route" d="M51 24V37H91m-5-4 5 4-5 4 M137 37h40V24m-4 5 4-5 4 5"/>
+            <rect class="weight-matrix" x="92" y="26" width="44" height="66" rx="2" />
+            <path class="matrix-grid" d="M103 26v66m11-66v66m11-66v66M92 37h44m-44 11h44m-44 11h44m-44 11h44m-44 11h44"/>
+            <text x="114" y="65" class="matrix-label">E</text>
+            <text x="170" y="54" class="transpose">uses Eᵀ</text>
+          </>
+        ) : (
+          <>
+            <path class="weight-route" d="M51 24v9m-4-5 4 5 4-5 M177 33v-9m-4 5 4-5 4 5"/>
+            <rect class="weight-matrix" x="29" y="34" width="44" height="60" rx="2" />
+            <rect class="weight-matrix separate" x="155" y="34" width="44" height="60" rx="2" />
+            <path class="matrix-grid" d="M40 34v60m11-60v60m11-60v60M29 46h44m-44 12h44m-44 12h44m-44 12h44M166 34v60m11-60v60m11-60v60M155 46h44m-44 12h44m-44 12h44m-44 12h44"/>
+            <text x="51" y="69" class="matrix-label">E</text>
+            <text x="177" y="69" class="matrix-label">W</text>
+          </>
+        )}
+      </svg>
+      <p>{tied ? 'One matrix. Output uses its transpose.' : 'A separate matrix for each operation.'}</p>
+      <p class="weight-size">{units(tied ? shared.combined : independent.combined)}</p>
+    </section>)}
+  </div>
+</FigureFrame>
+<style>
+  .weight-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; }
+  section { display: grid; grid-template-rows: auto auto 1fr auto; gap: .36rem; padding-block: .45rem; border-block-start: 1px solid var(--rule); text-align: center; }
+  h4 { font-size: clamp(.96rem,2vw,1.15rem); margin: 0; }
+  svg { display: block; width: 100%; max-width: 17rem; margin-inline: auto; }
+  text { text-anchor: middle; fill: var(--ink); font: 15px var(--display); }
+  .weight-route { stroke: var(--ink); stroke-width: 1.4; fill: none; }
+  .weight-matrix { fill: var(--feature); stroke: var(--accent); }
+  .separate { fill: color-mix(in srgb, #a77d47 17%, var(--paper)); }
+  .matrix-grid { stroke: var(--accent); stroke-opacity: .22; fill: none; }
+  .matrix-label { font: 20px var(--mono); }
+  .transpose { font: 12px var(--mono); }
+  .weight-pair p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.4; }
+  .weight-pair .weight-size { color: var(--accent); font: .95rem/1.4 var(--mono); }
+</style>

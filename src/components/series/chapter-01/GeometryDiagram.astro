@@ -1,0 +1,86 @@
+---
+import { geometry, geometryFrequency, geometryTip, geometryArc } from './models';
+
+const query = 12;
+const key = 5;
+const shift = 6;
+const first = geometry(query, key, 0);
+const angleDegrees = (first.k - first.q) * 180 / Math.PI;
+---
+  <chapter-geometry data-query={query} data-key={key}>
+    <div class="geometry-pair">
+      {[0, shift].map((delta, index) => {
+        const initial = geometry(query, key, delta);
+        return <section data-shifted={index ? '' : undefined} aria-label={index ? 'After a common shift' : 'Original positions'}>
+          <h4>{index ? 'After a common shift' : 'Original positions'}</h4>
+          <svg viewBox="0 0 180 180" aria-hidden="true">
+            <circle cx="90" cy="90" r="72" fill="none" stroke="var(--rule)" />
+            <path d="M12 90h156M90 12v156" stroke="var(--rule)" />
+            <path data-arc d={geometryArc(initial.q, initial.k)} stroke="var(--muted)" fill="none" stroke-width="1.6"/>
+            {(['q', 'k'] as const).map(label => {
+              const point = geometryTip(initial[label], 65);
+              const marker = geometryTip(initial[label], 78);
+              return <g data-ray={label} stroke={label === 'q' ? 'var(--accent)' : 'var(--ink)'}>
+                <line x1="90" y1="90" x2={point.x} y2={point.y} stroke-width="2.3" stroke-dasharray={label === 'k' ? '5 3' : undefined}/>
+                <circle cx={point.x} cy={point.y} r="3" fill="var(--paper)"/>
+                <text x={marker.x} y={marker.y} stroke="none">{label}</text>
+              </g>;
+            })}
+          </svg>
+          <p class="positions"><span>Query <b data-query-position>{query + delta}</b></span><span>Key <b data-key-position>{key + delta}</b></span></p>
+        </section>;
+      })}
+    </div>
+    <div class="figure-controls"><label>Shift both positions <input type="range" min="0" max="32" value={shift} aria-valuetext={shift + ' positions forward'}/></label></div>
+    <output class="figure-readout" aria-live="polite">Shift +{shift}. Query {query + shift}, key {key + shift}.</output>
+    <dl class="invariants" aria-label="Same in both positions">
+      <div><dt>Displacement</dt><dd>{key - query} tokens</dd></div>
+      <div><dt>Signed angle</dt><dd>{angleDegrees.toFixed(1)}°</dd></div>
+      <div><dt>Dot product</dt><dd>{first.dot.toFixed(4)}</dd></div>
+    </dl>
+    <p class="figure-note">These unit vectors start at 0 and π/4 radians before rotation, with a frequency of {geometryFrequency} rad per token.</p>
+  </chapter-geometry>
+
+<script>
+  import { geometry, geometryArc, geometryTip } from './models';
+  customElements.define('chapter-geometry', class extends HTMLElement {
+    connectedCallback() {
+      const query = Number(this.dataset.query);
+      const key = Number(this.dataset.key);
+      const shift = this.querySelector('input')!;
+      const output = this.querySelector('output')!;
+      const moved = this.querySelector('[data-shifted]')!;
+      shift.addEventListener('input', () => {
+        const delta = shift.valueAsNumber;
+        const angles = geometry(query, key, delta);
+        moved.querySelector('[data-arc]')!.setAttribute('d', geometryArc(angles.q, angles.k));
+        for (const label of ['q', 'k'] as const) {
+          const point = geometryTip(angles[label], 65);
+          const marker = geometryTip(angles[label], 78);
+          const ray = moved.querySelector('[data-ray=' + label + ']')!;
+          ray.querySelector('line')!.setAttribute('x2', String(point.x));
+          ray.querySelector('line')!.setAttribute('y2', String(point.y));
+          ray.querySelector('circle')!.setAttribute('cx', String(point.x));
+          ray.querySelector('circle')!.setAttribute('cy', String(point.y));
+          ray.querySelector('text')!.setAttribute('x', String(marker.x));
+          ray.querySelector('text')!.setAttribute('y', String(marker.y));
+        }
+        moved.querySelector('[data-query-position]')!.textContent = String(query + delta);
+        moved.querySelector('[data-key-position]')!.textContent = String(key + delta);
+        shift.setAttribute('aria-valuetext', delta + ' positions forward');
+        output.textContent = 'Shift +' + delta + '. Query ' + (query + delta) + ', key ' + (key + delta) + '.';
+      });
+    }
+  });
+</script>
+<style>
+  .geometry-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .75rem; text-align: center; }
+  .geometry-pair section { border-block: 1px solid var(--rule); padding-block: .45rem; }
+  h4 { margin: 0; font: clamp(.73rem,1.5vw,.92rem)/1.4 var(--mono); color: var(--accent); }
+  .positions { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem .85rem; margin: 0; font: .79rem/1.4 var(--mono); color: var(--muted); }
+  svg { display: block; width: min(100%, 14rem); margin-inline: auto; }
+  svg text { fill: var(--ink); font: 16px var(--display); text-anchor: middle; dominant-baseline: central; }
+  .invariants { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; padding: .55rem 0; border-block-start: 1px solid var(--rule); margin: .6rem 0; }
+  .invariants dt { color: var(--muted); font-size: .88rem; }
+  .invariants dd { font: .86rem/1.5 var(--mono); margin: 0; color: var(--accent); }
+</style>

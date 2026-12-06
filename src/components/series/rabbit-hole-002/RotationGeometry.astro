@@ -1,0 +1,61 @@
+---
+import FigureFrame from '../chapter-01/FigureFrame.astro';
+import GeometryDiagram from '../chapter-01/GeometryDiagram.astro';
+const angle = 45;
+const x = 120 + 75 * Math.cos(Math.PI / 4);
+const y = 103 - 75 * Math.sin(Math.PI / 4);
+---
+<FigureFrame number={1} title="The geometry of a rotation" evidence="Analytical demonstration"
+  caption="The original and rotated vectors end on the same unit circle. The common-shift diagram shows how the relative angle stays fixed when both vectors rotate together.">
+  <rope-rotation>
+    <svg viewBox="0 0 240 204" aria-hidden="true">
+      <path d="M22 103h196M120 10v186" stroke="var(--rule)" />
+      <circle cx="120" cy="103" r="75" fill="none" stroke="var(--accent)" stroke-dasharray="3 3" opacity=".65" />
+      <path d="M120 103h75" stroke="#ad8050" stroke-width="2.8" />
+      <circle cx="195" cy="103" r="3.3" fill="#ad8050" />
+      <text x="205" y="100">x</text>
+      <line x1="120" y1="103" x2={x} y2={y} data-ray stroke="var(--accent)" stroke-width="2.8" />
+      <circle cx={x} cy={y} r="3.3" data-point fill="var(--accent)" />
+      <path d="M149 103 A29 29 0 0 0 140.51 82.49" data-arc stroke="var(--muted)" fill="none" />
+      <text x={x} y={y - 10} data-label>Rθx</text>
+    </svg>
+    <div class="figure-controls"><label>Rotation angle <input type="range" min="0" max="180" value={angle} aria-valuetext={angle + ' degrees'} /></label></div>
+    <output aria-live="polite" class="figure-readout">45°. Original length 1.000. Rotated length 1.000.</output>
+  </rope-rotation>
+  <h4>Move both positions together</h4>
+  <GeometryDiagram />
+</FigureFrame>
+<script>
+  customElements.define('rope-rotation', class extends HTMLElement {
+    connectedCallback() {
+      const control = this.querySelector('input')!;
+      const ray = this.querySelector('[data-ray]')!;
+      const point = this.querySelector('[data-point]')!;
+      const label = this.querySelector('[data-label]')!;
+      const arc = this.querySelector('[data-arc]')!;
+      const output = this.querySelector('output')!;
+      control.addEventListener('input', () => {
+        const degrees = control.valueAsNumber;
+        const theta = degrees * Math.PI / 180;
+        const cos = Math.cos(theta);
+        const sin = Math.sin(theta);
+        const x = 120 + 75 * cos;
+        const y = 103 - 75 * sin;
+        ray.setAttribute('x2', String(x));
+        ray.setAttribute('y2', String(y));
+        point.setAttribute('cx', String(x));
+        point.setAttribute('cy', String(y));
+        label.setAttribute('x', String(x));
+        label.setAttribute('y', String(y - 10));
+        arc.setAttribute('d', 'M149 103 A29 29 0 0 0 ' + (120 + 29*cos) + ' ' + (103 - 29*sin));
+        control.setAttribute('aria-valuetext', degrees + ' degrees');
+        output.textContent = degrees + '°. Original length 1.000. Rotated length ' + Math.hypot(cos, sin).toFixed(3) + '.';
+      });
+    }
+  });
+</script>
+<style>
+  rope-rotation svg { width: min(100%, 19rem); display: block; margin-inline: auto; }
+  svg text { font: italic 12px var(--display); text-anchor: middle; fill: var(--ink); }
+  h4 { font: 1.05rem/1.4 var(--display); margin-block: 1.1rem .5rem; }
+</style>

@@ -1,0 +1,106 @@
+---
+import FigureFrame from '../chapter-01/FigureFrame.astro';
+import { sweep, strategies, seriesAt, offsetLabel } from './data';
+import { formatCount, formatError } from '../../../lib/research-format';
+const { offset: offsets } = sweep.configurations;
+const statistics = [{ id: 'median', label: 'Median' }, { id: 'p95', label: '95th percentile' }] as const;
+const ticks = Array.from({length: 10}, (_, i) => i);
+const x = (index: number) => 480 * index / (offsets.length - 1);
+const y = (error: number) => -Math.log10(error) * 260 / 9;
+const rows = strategies.map(strategy => ({
+  ...strategy, points: offsets.map(offset => seriesAt(strategy.id, offset).normalized_error),
+}));
+---
+<FigureFrame number={4} title="Where precision is lost matters" evidence="Measured results from Experiment 009"
+  caption="The vertical axis is logarithmic. Sampled offsets are shown at equal horizontal intervals. The connecting lines guide the eye between measured groups.">
+  <rope-stability>
+    <fieldset class="plot-stat">
+      <legend class="screenreader">Summary statistic</legend>
+      {statistics.map(({id, label}) => <label><input type="radio" name="rope-stat" value={id} checked={id === 'p95'} /> {label}</label>)}
+    </fieldset>
+    <p class="plot-axis">Normalized reference error (logarithmic scale)</p>
+    <div class="plot-body" aria-hidden="true">
+      <div class="y-labels">{ticks.map(exponent => <span>10<sup>{exponent ? '−' + exponent : '0'}</sup></span>)}</div>
+      <svg viewBox="0 0 480 260" preserveAspectRatio="none">
+        <g class="grid">
+          {ticks.map(exponent => <path d={'M0 ' + y(10**-exponent) + 'h480'}/>)}
+          {offsets.map((_, index) => <path d={'M' + x(index) + ' 0v260'}/>)}
+        </g>
+        {statistics.map(({id}) => <g data-statistic={id} display={id === 'p95' ? undefined : 'none'}>
+          {rows.map(({ id: strategy, label, stroke, dash, points }) => <g data-line={strategy} display={strategy === 'trig_fp32' ? 'none' : undefined}>
+            <title>{label}</title>
+            <polyline points={points.map((row, index) => x(index) + ',' + y(row[id])).join(' ')} {stroke} stroke-dasharray={dash} />
+            {points.map((row, index) => <circle cx={x(index)} cy={y(row[id])} r="2.7" fill={stroke}><title>{formatCount(offsets[index])}: {formatError(row[id])}</title></circle>)}
+          </g>)}
+        </g>)}
+      </svg>
+      <div class="x-labels">{offsets.map((offset, index) => <span style={'--x:' + 100 * index / (offsets.length - 1) + '%'}>{offsetLabel(offset)}</span>)}</div>
+    </div>
+    <p class="plot-axis offset-axis">Joint position offset (sampled categories)</p>
+    <fieldset class="strategy-picker">
+      <legend class="screenreader">Strategies to show on the plot</legend>
+      {strategies.map(({id, label, stroke, dash}) => <label>
+        <input type="checkbox" name="rope-trace" value={id} checked={id !== 'trig_fp32'} />
+        <svg viewBox="0 0 24 10" aria-hidden="true"><path d="M0 5h24" {stroke} stroke-dasharray={dash} /></svg>
+        {label}
+      </label>)}
+    </fieldset>
+    <p class="figure-note">{formatCount(sweep.measurements)} configurations total. Each point summarizes {formatCount(seriesAt('native_fp32',0).samples)} records. The largest offsets are numerical stress tests.</p>
+    <details>
+      <summary>Read the plotted values</summary>
+      <div class="figure-table" tabindex="0" role="region" aria-label="Normalized reference error by sampled offset and strategy">
+        <table>
+          <thead><tr><th scope="col">Offset</th>{strategies.map(({label}) => <th scope="col">{label}</th>)}</tr></thead>
+          {statistics.map(({id}) => <tbody data-statistic={id} hidden={id !== 'p95'}>
+            {offsets.map((offset, index) => <tr><th scope="row">{formatCount(offset)}</th>
+              {rows.map(({points}) => <td class="number">{formatError(points[index][id])}</td>)}
+            </tr>)}
+          </tbody>)}
+        </table>
+      </div>
+      <p class="figure-note">The table includes all six strategies for the selected statistic, even when a line is hidden.</p>
+    </details>
+  </rope-stability>
+</FigureFrame>
+<script>
+  customElements.define('rope-stability', class extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener('change', event => {
+        if (!(event.target instanceof HTMLInputElement)) return;
+        const input = event.target;
+        if (input.name === 'rope-stat') {
+          this.querySelectorAll<SVGElement>('g[data-statistic]').forEach(group => {
+            group.setAttribute('display', group.dataset.statistic === input.value ? 'inline' : 'none');
+          });
+          this.querySelectorAll<HTMLTableSectionElement>('tbody[data-statistic]').forEach(body => {
+            body.hidden = body.dataset.statistic !== input.value;
+          });
+        } else {
+          this.querySelectorAll('[data-line=' + input.value + ']').forEach(group => {
+            group.setAttribute('display', input.checked ? 'inline' : 'none');
+          });
+        }
+      });
+    }
+  });
+</script>
+<style>
+  rope-stability { display: block; --rope-native:#9b5a39; --rope-position:#8a672d; --rope-frequency:var(--accent); --rope-phase:#815786; --rope-trig:#9e5069; --rope-mixed:#386d96; }
+  :global(html[data-theme=dark]) rope-stability { --rope-native:#ecaa82; --rope-position:#e0bf70; --rope-phase:#d4a4de; --rope-trig:#e998b9; --rope-mixed:#8abdde; }
+  fieldset { border: 0; padding: 0; margin: 0 0 .6rem; }
+  input { accent-color: var(--accent); }
+  .plot-stat, .strategy-picker { display: flex; flex-wrap: wrap; gap: .25rem .85rem; }
+  .strategy-picker label { display: inline-flex; align-items: center; gap: .22rem; font-size: .86rem; }
+  .strategy-picker svg { width: 1.4rem; stroke-width: 1.8; }
+  .plot-axis { font: .75rem/1.4 var(--mono); color: var(--accent); margin: .75rem 0; }
+  .offset-axis { text-align: center; margin-block: .35rem .75rem; }
+  .plot-body { display: grid; grid-template-columns: 3.1ch minmax(0,1fr); column-gap: .55rem; padding: .25rem 1.05rem .15rem 0; }
+  .plot-body svg { width: 100%; height: clamp(11rem,36vw,17rem); overflow: visible; }
+  .grid { stroke: var(--rule); stroke-width: .8; fill: none; }
+  polyline { fill: none; stroke-width: 1.8; vector-effect: non-scaling-stroke; }
+  .y-labels, .x-labels { font: .7rem/1.1 var(--mono); color: var(--muted); }
+  .y-labels { display: flex; flex-direction: column; justify-content: space-between; align-items: end; white-space: nowrap; margin-block: -.35rem; }
+  .x-labels { grid-column: 2; position: relative; margin-block-start: .5rem; height: .85rem; }
+  .x-labels span { position: absolute; left: var(--x); translate: -50% 0; white-space: nowrap; font-size: clamp(.56rem,1.45vw,.72rem); }
+  tbody[hidden] { display: none; }
+</style>

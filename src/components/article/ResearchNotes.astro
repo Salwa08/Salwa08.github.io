@@ -1,0 +1,50 @@
+---
+import { getEntry } from 'astro:content';
+import { isPublicEntry } from '../../lib/notebook';
+import References from './References.astro';
+import type { ComponentProps } from 'astro/types';
+
+interface Props {
+  id: string;
+  references: ComponentProps<typeof References>['items'];
+  credits?: boolean;
+}
+const { id, references, credits = false } = Astro.props;
+const entry = await getEntry('artifacts', id);
+const archive = entry && isPublicEntry(entry) ? entry.data.series?.researchArchive : undefined;
+---
+<div class="chapter-research">
+  <slot />
+  <div id="source-code-and-datasets">
+    {archive && <p><a href={archive}>Explore the experimental archive on GitHub</a></p>}
+    <p id="reproduce-the-experiments" class="archive-note">
+      {archive
+        ? 'The chapter’s repository directory provides scripts, raw CSVs, validated summaries, and reproduction instructions.'
+        : 'The local experimental directory contains the scripts, raw CSVs, validated summaries, and reproduction instructions. The GitHub link will appear with the published archive.'}
+    </p>
+  </div>
+  <References items={references} collapsible />
+  {credits && <p class="credits"><a href="/artifacts/from-tokens-to-silicon/#acknowledgments">Series acknowledgments</a></p>}
+</div>
+<script>
+  const references = document.querySelector<HTMLDetailsElement>('.chapter-research #references');
+  if (references) {
+    const reveal = (hash: string) => {
+      const target = document.getElementById(hash.slice(1));
+      if (!target || !references.contains(target)) return;
+      references.open = true;
+      return target;
+    };
+    const revealHash = () => { reveal(location.hash)?.scrollIntoView({ block: 'start' }); };
+    document.addEventListener('click', event => {
+      const anchor = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+      if (anchor) reveal(anchor.hash);
+    });
+    window.addEventListener('hashchange', revealHash);
+    revealHash();
+  }
+</script>
+<style>
+  .archive-note, .credits { color: var(--muted); font-size: .94rem; }
+  :global(.chapter-research > p + div) { margin-block-start: .75rem; }
+</style>

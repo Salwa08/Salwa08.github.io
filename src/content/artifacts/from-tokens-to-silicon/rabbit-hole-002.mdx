@@ -1,0 +1,601 @@
+---
+title: When geometry meets floating-point arithmetic.
+description: An exact identity. An imperfect representation. An unexpected discrepancy.
+kind: Companion investigation
+status: Published
+order: 3
+socialImage:
+  path: /social/rabbit-hole-002.png
+  alt: The rotation engraving from Rabbit Hole 002 pairs a circle and two vectors beside the tunnel.
+slug: from-tokens-to-silicon/rabbit-hole-002
+series:
+  id: from-tokens-to-silicon
+  chapter: 1
+  researchArchive: https://github.com/Salwa08/Salwa08.github.io/tree/master/experiments/from-tokens-to-silicon/chapter-01
+  investigation:
+    number: 2
+    subject: rotation
+    experiments: ['005', '006', '007', '008', '009']
+    archivedRecords: 59714
+  tocLabels:
+    1-an-inconvenient-question: A question
+    2-position-as-a-rotation: Rotation
+    3-absolute-positions-relative-geometry: Relative geometry
+    4-naturally-i-had-to-test-it: Geometry check
+    5-when-the-positions-become-large: Large positions
+    6-anatomy-of-a-numerical-rotation: Error sources
+    7-shared-frequency-errors: Frequency errors
+    8-independently-rounded-phases: Phase rounding
+    9-when-adjacent-positions-stop-being-adjacent: FP32 spacing
+    10-beyond-one-pair-of-vectors: The sweep
+    11-what-the-measurements-revealed: Results
+    12-rotate-once-reuse-forever: Key reuse
+    13-what-this-investigation-does-not-establish: Limitations
+---
+
+import ChapterMarginalia from '../../../components/article/ChapterMarginalia.astro';
+import ResearchNotes from '../../../components/article/ResearchNotes.astro';
+import RelatedInvestigation from '../../../components/article/RelatedInvestigation.astro';
+import ResidentReviewer from '../../../components/article/ResidentReviewer.astro';
+import CacheRotationsFigure from '../../../components/series/chapter-01/CacheRotationsFigure.astro';
+import RotationGeometry from '../../../components/series/rabbit-hole-002/RotationGeometry.astro';
+import RotationPipeline from '../../../components/series/rabbit-hole-002/RotationPipeline.astro';
+import Fp32NumberLine from '../../../components/series/rabbit-hole-002/Fp32NumberLine.astro';
+import StabilityPlot from '../../../components/series/rabbit-hole-002/StabilityPlot.astro';
+import PositionTail from '../../../components/series/rabbit-hole-002/PositionTail.astro';
+import { sources, cache, sweep } from '../../../components/series/rabbit-hole-002/data';
+import { formatCount } from '../../../lib/research-format';
+
+export const references = [
+  { id: 'ref-roformer', authors: 'Su et al.', title: 'RoFormer: Enhanced Transformer with Rotary Position Embedding', href: 'https://arxiv.org/abs/2104.09864', publication: '2021 preprint.' },
+  { id: 'ref-goldberg', authors: 'David Goldberg', title: 'What Every Computer Scientist Should Know About Floating-Point Arithmetic', href: 'https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html', publication: '1991.' },
+];
+
+## 1. An inconvenient question
+
+There is something particularly elegant about rotary positional embeddings.
+
+We take two vectors, rotate each according to its absolute position, and somehow their interaction depends on the relative displacement between those positions.
+
+Move both vectors forward by the same number of positions, and their dot product should remain unchanged.
+
+Should.
+
+That word bothered me.
+
+The mathematical identity is exact, but the computation happens on hardware with finite numerical precision.
+
+What happens when the positions become sufficiently large?
+
+And if the identity begins to break numerically, where exactly does the discrepancy originate?
+
+## 2. Position as a rotation
+
+Let's begin with a two-dimensional vector.
+
+A rotation through an angle $\theta$ is represented by:
+
+$$
+R(\theta)=
+\begin{bmatrix}
+\cos\theta&-\sin\theta\\
+\sin\theta&\cos\theta
+\end{bmatrix}.
+$$
+
+Applying this matrix changes the vector's orientation without changing its length.
+
+The reason is that rotation matrices are orthogonal:
+
+$$
+R(\theta)^\top R(\theta)=I.
+$$
+
+Consequently:
+
+$$
+\|R(\theta)x\|_2=\|x\|_2.
+$$
+
+Rotary positional embeddings, introduced in RoFormer, apply this idea to coordinate pairs of attention's query and key vectors.
+
+For an even head dimension $d_h$, standard RoPE divides the rotated coordinates into pairs, each associated with an angular frequency:
+
+$$
+\omega_i=10000^{-2i/d_h}.
+$$
+
+At position $p$, the angle of coordinate pair $i$ is:
+
+$$
+\theta_{p,i}=p\omega_i.
+$$
+
+The resulting transformation can be represented as a block-diagonal rotation matrix:
+
+$$
+\begin{aligned}
+R_p &= \operatorname{diag}(B_0,\ldots,B_{h-1}),\\
+B_i &= R(p\omega_i), \qquad h=d_h/2.
+\end{aligned}
+$$
+
+Each coordinate pair rotates at its own rate.
+
+<ChapterMarginalia label="Primary source" href="#ref-roformer">RoFormer shows how rotating coordinate pairs introduces a relative-position dependence in the attention score.</ChapterMarginalia>
+
+In practice, we do not need to construct these dense matrices. The rotation can be evaluated directly using paired coordinates, sine and cosine.
+
+## 3. Absolute positions, relative geometry
+
+Let $q$ and $k$ be two projected vectors, associated with positions $m$ and $n$.
+
+After applying RoPE, their dot product becomes:
+
+$$
+s(m,n)=(R_mq)^\top(R_nk).
+$$
+
+Expanding the expression:
+
+$$
+s(m,n)=q^\top R_m^\top R_nk.
+$$
+
+The transpose of a rotation is its inverse:
+
+$$
+R_m^\top=R_{-m}.
+$$
+
+Rotations within each coordinate pair compose by adding their angles:
+
+$$
+R_{-m}R_n=R_{n-m}.
+$$
+
+Therefore:
+
+$$
+\boxed{
+(R_mq)^\top(R_nk)
+=q^\top R_{n-m}k
+}
+$$
+
+The absolute positions have become a relative positional interaction.
+
+Now shift both positions by an arbitrary amount $c$:
+
+$$
+\begin{gathered}
+s(m+c,n+c)=q^\top R_{\Delta}k,\\
+\Delta=(n+c)-(m+c).
+\end{gathered}
+$$
+
+The common shift disappears:
+
+$$
+\boxed{
+s(m+c,n+c)=s(m,n)
+}
+$$
+
+This identity assumes fixed underlying query and key vectors, shared fixed frequencies and exact arithmetic.
+
+It does not imply that an entire language model produces identical outputs whenever its input positions are shifted.
+
+<RotationGeometry />
+
+## 4. Naturally, I had to test it.
+
+The first experiment was a direct numerical verification of the geometric properties.
+
+Experiment 005 used synthetic eight-dimensional vectors, FP64 arithmetic and positions $m=12$, $n=5$.
+
+I evaluated the dot product in three ways:
+
+- Rotating both vectors independently.
+- Using the relative-displacement formulation.
+- Applying a common shift of 100 to both positions.
+
+All three produced the same reported value:
+
+$$
+-3.122324954418885.
+$$
+
+The measured norm-preservation discrepancies were zero for the query and approximately $4.44\times10^{-16}$ for the key.
+
+The mathematical identity survived this small numerical test.
+
+But a common shift of 100 is not particularly demanding for floating-point arithmetic.
+
+So I increased it.
+
+## 5. When the positions become large
+
+Experiment 006 used synthetic vectors with head dimension 128 and a fixed relative displacement of −7.
+
+I compared three implementations:
+
+**Native FP32:** position, frequency, phase, trigonometric and vector arithmetic use FP32.
+
+**Mixed precision:** angular computation uses FP64, while rotation coefficients, vectors and dot-product arithmetic use FP32.
+
+**Full FP64:** the calculation uses FP64 throughout.
+
+The underlying vectors were shared across precision strategies.
+
+As the common position offset increased, the native FP32 implementation began to deviate from the FP64 relative-position reference.
+
+The mixed implementation remained substantially more stable.
+
+At this point, converting everything to FP64 would have been an easy response.
+
+But it would not have answered my question.
+
+Was the problem the representation of the position indices? The frequencies? The multiplication that produces the phases? Or the evaluation of sine and cosine?
+
+To understand the discrepancy, I needed to separate those operations.
+
+## 6. Anatomy of a numerical rotation
+
+A rotary transformation contains several distinct numerical stages.
+
+First, represent the position $p$.
+
+Then represent the angular frequency $\omega$.
+
+Multiply them:
+
+$$
+\theta=p\omega.
+$$
+
+Evaluate the trigonometric coefficients:
+
+$$
+\cos\theta,\qquad\sin\theta.
+$$
+
+Finally, rotate the vector coordinates:
+
+$$
+x'=x\cos\theta-y\sin\theta,
+$$
+
+$$
+y'=x\sin\theta+y\cos\theta.
+$$
+
+Each stage can introduce numerical error.
+
+Experiment 007 isolated different parts of the angular pipeline while retaining FP32 vector arithmetic.
+
+| Strategy | Angular computation |
+|---|---|
+| Native FP32 | FP32 positions, frequencies, multiplication and trigonometry |
+| Position rounding | Round positions to FP32, then compute angles in FP64 |
+| Frequency rounding | Compute FP32 frequencies, then use FP64 angle arithmetic |
+| Phase rounding | Compute phases in FP64, round them to FP32, then evaluate trigonometry in FP64 |
+| FP32 trigonometry | Compute phases in FP64, round them to FP32, then evaluate trigonometry in FP32 |
+| Mixed reference | Compute phases and trigonometry in FP64 |
+
+All strategies convert the final rotation coefficients to FP32 before applying them to FP32 vectors.
+
+This is important: the mixed reference is not an entirely FP64 computation.
+
+The purpose of these interventions was to distinguish the effects of different rounding locations.
+
+<RotationPipeline />
+
+## 7. Shared frequency errors
+
+Suppose a frequency $\omega$ is approximated by:
+
+$$
+\widehat{\omega}=\omega+\delta.
+$$
+
+Using the same approximate frequency for both vectors produces the phases:
+
+$$
+\widehat{\theta}_m=m(\omega+\delta),
+$$
+
+$$
+\widehat{\theta}_n=n(\omega+\delta).
+$$
+
+Their difference is:
+
+$$
+\widehat{\theta}_n-\widehat{\theta}_m
+=(n-m)(\omega+\delta).
+$$
+
+The error relative to the ideal phase difference is:
+
+$$
+\boxed{
+\Delta\theta_{\mathrm{rel}}=(n-m)\delta
+}
+$$
+
+The common absolute position does not appear.
+
+If the relative displacement remains fixed, a shared frequency approximation does not, by itself, introduce an error that grows with the common absolute offset.
+
+This does not mean that frequency rounding has no effect.
+
+The relative phase can still differ from the original ideal frequency formulation. Its sensitivity to the shared frequency error depends on the relative displacement.
+
+And the cancellation assumes that subsequent arithmetic preserves the relevant phase relationship.
+
+What if it doesn't?
+
+## 8. Independently rounded phases
+
+Suppose the two computed phases are independently rounded:
+
+$$
+\widehat{\theta}_m=m\omega+\eta_m,
+$$
+
+$$
+\widehat{\theta}_n=n\omega+\eta_n.
+$$
+
+Their difference becomes:
+
+$$
+\begin{aligned}
+\widehat{\theta}_n-\widehat{\theta}_m
+&=(n-m)\omega\\
+&\quad+\eta_n-\eta_m.
+\end{aligned}
+$$
+
+Therefore:
+
+$$
+\boxed{
+\Delta\theta_{\mathrm{rel}}=\eta_n-\eta_m
+}
+$$
+
+Unlike a shared frequency approximation, these rounding errors need not cancel.
+
+As absolute phases become larger, their floating-point spacing can become coarser. The two rounded phases may no longer preserve their original separation accurately.
+
+Evaluating sine and cosine more accurately afterward cannot recover information that was already lost when the phases were rounded.
+
+This distinction became one of the central findings of the investigation.
+
+The important question is not simply whether FP32 or FP64 was used.
+
+It is where the conversion occurred.
+
+## 9. When adjacent positions stop being adjacent
+
+<ChapterMarginalia label="Floating-point arithmetic" href="#ref-goldberg">Goldberg explains how the spacing between representable values follows the exponent.</ChapterMarginalia>
+
+FP32 has 24 bits of significand precision, including the implicit leading bit.
+
+Every integer from $0$ through $2^{24}$ can be represented exactly.
+
+Beyond that boundary, not every consecutive integer remains representable.
+
+The spacing between representable values grows with magnitude.
+
+For positive normal FP32 values within a binary interval $[2^e,2^{e+1})$, the spacing is:
+
+$$
+\operatorname{ULP}=2^{e-23}.
+$$
+
+At a position near one billion, that spacing is 64.
+
+Consider two positions:
+
+$$
+p=1,000,000,000,
+$$
+
+$$
+p'=1,000,000,007.
+$$
+
+After conversion to FP32, both round to the same representable value.
+
+Their original separation of seven has disappeared.
+
+At the same base position, the particular separations 128 and 1,024 used in the sweep are preserved. In the sweep the query is at the larger position and the key at the smaller one, so the corresponding displacements are negative.
+
+<Fp32NumberLine />
+
+The representability of a separation depends on both positions and their local floating-point spacing.
+
+This is a different failure mode from phase rounding.
+
+If the positions become identical before computing their phases, using higher-precision multiplication or trigonometry afterward cannot reconstruct the missing positional information.
+
+## 10. Beyond one pair of vectors
+
+The initial experiments used individual synthetic query and key pairs.
+
+To investigate whether the observed patterns persisted across different configurations, I ran a systematic sweep.
+
+Experiment 009 varied:
+
+- 100 random seeds.
+- Head dimensions 32, 64 and 128.
+- Relative displacements −1, −7, −128 and −1,024.
+- Eight joint position offsets.
+- Six angular precision strategies.
+
+The total was:
+
+$$
+\begin{gathered}
+100\times3\times4\times8\times6\\
+=57,600.
+\end{gathered}
+$$
+
+The largest offsets, including one billion, are deliberately extreme numerical stress tests.
+
+They are not intended to represent supported language-model context lengths.
+
+For each configuration, I measured the absolute error relative to a reference calculated directly using the relative displacement and FP64 vectors.
+
+I also recorded the discrepancy relative to the same strategy's unshifted result, using the same pair of vectors.
+
+These quantities answer different questions.
+
+**Reference error:** How far is the computed result from the high-precision relative-position reference?
+
+**Shift error:** How much does the result change when both positions are shifted together?
+
+For a fixed strategy and input pair, write $\widehat{s}(c)$ for its measured score at common offset $c$.
+
+$$
+\begin{aligned}
+E_{\mathrm{ref}}(c) &= |\widehat{s}(c)-s_{\mathrm{ref}}|,\\
+E_{\mathrm{shift}}(c) &= |\widehat{s}(c)-\widehat{s}(0)|.
+\end{aligned}
+$$
+
+A shared frequency approximation can preserve the second property while introducing a discrepancy in the first.
+
+To compare configurations with different vector dimensions and magnitudes, I normalized the reference error:
+
+$$
+\epsilon_{\mathrm{norm}}
+=
+\frac{
+|\widehat{s}-s_{\mathrm{ref}}|
+}{
+\|q\|_2\|k\|_2
+}.
+$$
+
+The denominator is the product of the Euclidean norms of the original FP64 query and key vectors, before rotation or casting. It scales the reference error by the size of the vectors rather than by the reference score, which can be near zero even for substantial vectors.
+
+## 11. What the measurements revealed
+
+The systematic sweep supported four observations.
+
+<StabilityPlot />
+
+### Phase rounding appears before integer positions lose resolution
+
+At an offset of 131,072, the integer positions used in the experiment remain exactly representable in FP32. Even there, the P95 normalized reference error is already several thousand times larger under isolated phase rounding than under isolated position rounding. The phase can lose precision while both input positions remain exact.
+
+### Shared frequency approximation remains comparatively stable
+
+Across the sampled offsets, the P95 normalized reference error for isolated frequency rounding ranged from about $4.56\times10^{-7}$ to $4.71\times10^{-7}$.
+
+That stability is consistent with the cancellation of a common absolute position in the relative phase expression.
+
+The absolute offset alone does not explain the effect of a shared frequency approximation.
+
+### A median can conceal a numerical failure mode
+
+At an offset of one billion, the isolated position-rounding P95 is nearly 14,000 times its median. The aggregate combines short displacements that collapse in FP32 with longer ones that survive. Compare their measured subgroups below to see which cases drive the tail.
+
+<PositionTail />
+
+### Protecting the angular computation matters
+
+At the largest sampled offset, the native FP32 and mixed reference medians differ by nearly seven orders of magnitude. Rounding phases before evaluating trigonometric functions produced nearly identical aggregate errors whether the subsequent trigonometric evaluation used FP32 or FP64.
+
+This supports the interpretation that, in the tested configurations, phase representation is a much larger source of discrepancy than the additional effect of evaluating trigonometry in FP32.
+
+It does not establish that FP64 angular computation is the fastest or most appropriate implementation for production inference.
+
+We measured numerical behavior, not hardware performance.
+
+## 12. Rotate once, reuse forever
+
+The geometry suggests another question.
+
+If a token's position and RoPE frequencies remain unchanged, why rotate its key more than once?
+
+During autoregressive decoding, a new query interacts with keys associated with previous tokens.
+
+A naive implementation could repeatedly rotate all available keys at every step.
+
+Alternatively, we can rotate each newly computed key once and store the rotated result.
+
+With $T$ decoding steps, starting from an empty cache, the naive strategy performs:
+
+$$
+\sum_{t=1}^{T}t
+=
+\frac{T(T+1)}{2}
+$$
+
+key-vector rotations.
+
+Caching rotated keys requires only:
+
+$$
+T.
+$$
+
+For a head dimension $d_h$, the cumulative rotation complexity changes from:
+
+$$
+O(T^2d_h)
+\quad\text{to}\quad
+O(Td_h).
+$$
+
+Experiment 008 compared these two strategies across 1,024 decoding steps using synthetic query, key and value tensors. Both versions compute the position and frequency arithmetic in FP64.
+
+<CacheRotationsFigure number={6} explore />
+
+Rotated keys, attention scores and attention outputs agreed exactly in the archived FP32 and FP64 CPU comparisons. The reduction in key rotations is an operation count. Each new query still interacts with all available keys, so cumulative attention dot-product work remains quadratic under full causal attention.
+
+## 13. What this investigation does not establish
+
+These experiments isolate numerical mechanisms under controlled conditions.
+
+They use synthetic vectors, fixed-frequency RoPE, one CPU software environment and simplified attention operations.
+
+They do not establish:
+
+- Long-context language-model quality.
+- Accuracy guarantees for every RoPE implementation.
+- Numerical behavior of BF16, FP16 or production GPU kernels.
+- The performance cost of higher-precision angular arithmetic.
+- Universal benefits for scaled or dynamically modified RoPE variants.
+
+The measurements also share underlying vectors across several configurations. The 57,600 records should not be interpreted as 57,600 statistically independent observations.
+
+There is much more to investigate.
+
+For now, the narrower conclusion is sufficient: an exact relative-position identity can exhibit different numerical behavior depending on how its intermediate quantities are represented.
+
+## Still in fieri.
+
+I started with a rotation matrix.
+
+Then I found myself questioning whether the computer could still distinguish two positions, whether rounding errors could cancel, and whether information lost at one stage could be recovered at another.
+
+<ResidentReviewer state="sleeping" cue="ongoing">
+The mathematics was elegant. The implementation made it interesting.
+</ResidentReviewer>
+
+## Behind the investigation
+
+<ResearchNotes id="from-tokens-to-silicon/rabbit-hole-002" references={references}>
+  <p id="methodology-and-limitations">Experiments 005 through 009 used Python 3.12.6 and PyTorch 2.9.1+cpu. The archived CSVs for Experiments 007, 008, and 009 contain {formatCount(sources.measurements)}, {formatCount(cache.measurements)}, and {formatCount(sweep.measurements)} records respectively. The documented replay reproduced all three CSVs byte for byte, and the existing validators regenerated identical summaries from those archives. Experiments 005 and 006 emit console output and reran successfully. Exact replay comparison for those two runs requires archived console baselines.</p>
+</ResearchNotes>
+
+## Related reading
+
+<RelatedInvestigation id="from-tokens-to-silicon/rabbit-hole-001" />

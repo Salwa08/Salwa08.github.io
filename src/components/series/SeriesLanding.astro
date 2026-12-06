@@ -20,7 +20,7 @@ const { title, description, status } = entry.data;
         </div>
         <TokensIllustration />
       </div>
-      <p class="scope">The series follows a request from tokenization and transformer math through GPU memory, kernels, and serving. Chapters will appear here as they’re reviewed and published.</p>
+      <p class="scope">The series follows a request from tokenization and transformer math through GPU memory, kernels, and serving. Start with Chapter 01 and its two companion investigations.</p>
     </header>
 
     <div class="series-body">
@@ -29,11 +29,13 @@ const { title, description, status } = entry.data;
           <section class="part" id={'part-' + part.label.toLowerCase()}>
             <h2><span class="eyebrow">Part {part.label}</span>{part.title}</h2>
             <ol start={part.chapters[0].number}>
-              {part.chapters.map(({ title, status, entry }) => (
+              {part.chapters.map(({ title, status, entry, investigations }) => (
                 <li><div class="chapter-row">
                   {entry ? <a href={entryUrl(entry)}>{entry.data.title}</a> : <span>{title}</span>}
                   <span class="chapter-status">{status}</span>
-                </div></li>
+                </div>{investigations.length > 0 && <ul class="companions" aria-label="Companion investigations">
+                  {investigations.map(investigation => <li><a href={entryUrl(investigation)}>{investigation.data.title}</a></li>)}
+                </ul>}</li>
               ))}
             </ol>
           </section>
@@ -47,7 +49,7 @@ const { title, description, status } = entry.data;
             <li><a href="/lab/inference-engineering-lab/">Inference Engineering Lab</a><p>Experimental questions about prefill, decode, and GPU behavior.</p></li>
           </ul>
         </section>
-        <section>
+        <section id="acknowledgments">
           <h2>Acknowledgments</h2>
           <p>This series adapts and expands the academic presentation <cite>LLM Inference</cite>, co-presented by Salwa Khattami and Kawtar Sahili at ENSAM Casablanca under the supervision of Prof. Badr Hirchoua.</p>
         </section>
@@ -67,9 +69,11 @@ const { title, description, status } = entry.data;
   .part h2 { font-size: clamp(1.55rem, 3vw, 2rem); letter-spacing: -.03em; }
   .part h2 .eyebrow { margin-bottom: .4rem; }
   ol { margin: .7rem 0 0; padding-inline: 2.3rem 0; border-block: 1px solid var(--rule); }
-  ol li { padding: .6rem 0; }
-  ol li + li { border-top: 1px solid var(--rule); }
-  ol li::marker { color: var(--accent); font: .86rem var(--mono); }
+  ol > li { padding: .6rem 0; }
+  ol > li + li { border-top: 1px solid var(--rule); }
+  ol > li::marker { color: var(--accent); font: .86rem var(--mono); }
+  .companions { margin-top: .35rem; padding-inline-start: 1.1rem; font-size: .94rem; }
+  .companions li::marker { color: var(--muted); }
   .chapter-row { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: baseline; gap: .3rem .9rem; }
   .chapter-status { color: var(--muted); font: .82rem/1.45 var(--mono); }
   .series-sidebar { border-inline-start: 1px solid var(--rule); padding-inline-start: 1.3rem; font-size: 1rem; }

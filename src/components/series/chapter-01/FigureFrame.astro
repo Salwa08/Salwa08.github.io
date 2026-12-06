@@ -1,0 +1,32 @@
+---
+import NumberedFigure from '../../article/NumberedFigure.astro';
+interface Props { number: number; title: string; evidence: string; caption: string }
+const { number, title, evidence, caption } = Astro.props;
+---
+<NumberedFigure {number} id={'figure-' + number} {caption}>
+  <div class="chapter-figure">
+    <p class="eyebrow">{evidence}</p>
+    <h3>{title}</h3>
+    <slot />
+  </div>
+</NumberedFigure>
+
+<style is:global>
+  .chapter-figure { border-block: 1px solid var(--rule); padding-block: 1rem; min-width: 0; font-size: 1rem; }
+  .prose .chapter-figure > h3 { margin: .35rem 0 .9rem; font-size: 1.55rem; }
+  .chapter-figure :is(summary, label, button, select) { cursor: pointer; }
+  .chapter-figure .figure-controls { display: flex; flex-wrap: wrap; gap: .8rem 1rem; align-items: end; margin: .8rem 0 1rem; padding: 0; border: 0; min-width: 0; }
+  .chapter-figure .figure-controls label { display: grid; flex: 1 1 11rem; min-width: 0; gap: .26rem; }
+  .chapter-figure :is(select, input[type=number], button) { background: var(--paper); color: var(--ink); font: inherit; border: 1px solid var(--muted); border-radius: 2px; min-height: 2.65rem; padding: .35rem .55rem; max-width: 100%; }
+  .chapter-figure input[type=range] { width: 100%; min-height: 1.6rem; margin: 0; accent-color: var(--accent); }
+  .chapter-figure .figure-readout { display: block; color: var(--accent); margin-block: .8rem; font: .9rem/1.6 var(--mono); overflow-wrap: anywhere; }
+  .chapter-figure .figure-table { overflow-x: auto; margin-block: .65rem; }
+  .chapter-figure table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .chapter-figure :is(th,td) { padding: .32rem .45rem; border-block-end: 1px solid var(--rule); text-align: start; }
+  .chapter-figure .number { text-align: end; white-space: nowrap; font-family: var(--mono); font-size: .85rem; }
+  .chapter-figure details { margin-top: 1.05rem; }
+  .chapter-figure summary { color: var(--accent); text-underline-offset: .2em; text-decoration: underline; }
+  .chapter-figure .figure-note { color: var(--muted); font-size: .94rem; }
+  .chapter-figure :is(output, .figure-table)[hidden] { display: none; }
+  .chapter-figure .screenreader { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>

@@ -1,7 +1,7 @@
 ---
 import type { MarkdownHeading } from 'astro';
-interface Props { headings: MarkdownHeading[]; prerequisites: string[] }
-const { headings, prerequisites } = Astro.props;
+interface Props { headings: MarkdownHeading[]; prerequisites: string[]; labels?: Record<string, string> }
+const { headings, prerequisites, labels = {} } = Astro.props;
 const sections: { heading: MarkdownHeading; subsections: MarkdownHeading[] }[] = [];
 for (const heading of headings) {
   if (heading.depth === 2) sections.push({ heading, subsections: [] });
@@ -15,22 +15,78 @@ for (const heading of headings) {
   </section>
 )}
 {sections.length > 0 && (
-  <nav class="chapter-guide" aria-label="On this page">
-    <h2>On this page</h2>
-    <ul>
-      {sections.map(({ heading, subsections }) => (
-        <li><a href={'#' + heading.slug}>{heading.text}</a>
-          {subsections.length > 0 && (
-            <ul>{subsections.map(item => <li><a href={'#' + item.slug}>{item.text}</a></li>)}</ul>
-          )}
-        </li>
-      ))}
-    </ul>
-  </nav>
+  <details class="chapter-guide chapter-contents" open>
+    <summary>On this page</summary>
+    <nav aria-label="On this page">
+      <ul>
+        {sections.map(({ heading, subsections }) => {
+          const label = labels[heading.slug];
+          const number = heading.text.match(/^(\d+)\.\s/)?.[1];
+          return <li><a href={'#' + heading.slug}>
+            <span class:list={{ 'heading-full': label }}>{heading.text}</span>
+            {label && <span class="heading-short">{number && <span class="heading-number">{number.padStart(2, '0')}</span>}{label}</span>}
+          </a>
+            {subsections.length > 0 && (
+              <details class="chapter-subsections">
+                <summary aria-label={'Subsections of ' + heading.text}>Subsections</summary>
+                <ul>{subsections.map(item => <li><a href={'#' + item.slug}>{item.text}</a></li>)}</ul>
+              </details>
+            )}
+          </li>
+        })}
+      </ul>
+    </nav>
+  </details>
 )}
+<script>
+  const guide = document.querySelector<HTMLDetailsElement>('.chapter-contents');
+  if (guide) {
+    const wide = matchMedia('(min-width: 78rem)');
+    const links = [...guide.querySelectorAll<HTMLAnchorElement>('a')];
+    const sections = links.map(link => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+    const disclosure = () => { guide.open = wide.matches; };
+    let frame = 0;
+    let active: HTMLAnchorElement | undefined;
+    const update = () => {
+      frame = 0;
+      const threshold = Math.min(220, innerHeight / 3);
+      let current = links[0];
+      const atBottom = scrollY > 0 && document.documentElement.scrollHeight - scrollY - innerHeight <= 2;
+      sections.forEach((section, index) => {
+        if (!section?.getClientRects().length || (!atBottom && section.getBoundingClientRect().top > threshold)) return;
+        const link = links[index];
+        const group = link.closest<HTMLDetailsElement>('.chapter-subsections');
+        current = group && !group.open ? group.parentElement!.querySelector('a')! : link;
+      });
+      if (current === active) return;
+      active?.removeAttribute('aria-current');
+      current?.setAttribute('aria-current', 'location');
+      active = current;
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    wide.addEventListener('change', disclosure);
+    guide.addEventListener('toggle', schedule, true);
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    disclosure();
+    update();
+  }
+</script>
 <style>
-  .chapter-guide { margin: 0 0 1.5rem; border-inline-start: 1px solid var(--rule); padding-inline-start: 1rem; }
+  .chapter-guide { margin: 0 0 1.25rem; border-inline-start: 1px solid var(--rule); padding-inline-start: .75rem; }
   h2 { font-size: 1.25rem; }
-  ul { padding-inline-start: 1.25rem; margin: .5rem 0 0; font-size: 1rem; }
-  li ul { margin-block: .1rem .35rem; }
+  summary { cursor: pointer; font: .78rem/1.5 var(--mono); color: var(--accent); }
+  ul { list-style: none; padding: 0; margin: .45rem 0; }
+  li ul { margin: .05rem 0 .25rem .55rem; }
+  a { display: block; padding: .19rem .14rem; color: var(--muted); font-size: .92rem; line-height: 1.27; text-decoration-color: transparent; }
+  a:is(:hover, :focus-visible, [aria-current]) { color: var(--accent); text-decoration-color: currentColor; }
+  a[aria-current] { font-weight: 650; }
+  .heading-short { display: none; }
+  .chapter-subsections { margin-inline-start: .6rem; }
+  @media (min-width: 78rem) {
+    a { font-size: .88rem; }
+    .heading-full { display: none; }
+    .heading-short { display: flex; align-items: baseline; gap: .55rem; }
+    .heading-number { font: .73rem/1.4 var(--mono); }
+  }
 </style>

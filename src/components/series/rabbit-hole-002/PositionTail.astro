@@ -1,0 +1,88 @@
+---
+import FigureFrame from '../chapter-01/FigureFrame.astro';
+import { sweep, seriesAt } from './data';
+import { formatCount, formatError } from '../../../lib/research-format';
+const offsets = [1e8, 1e9];
+const groups = offsets.map(offset => ({
+  offset,
+  pool: seriesAt('position_rounding',offset),
+  subgroups: sweep.by_strategy_offset_and_displacement.filter(row => row.strategy === 'position_rounding' && row.offset === offset)
+    .sort((a,b) => b.relative_displacement - a.relative_displacement),
+}));
+const keys = [
+  { key: 'median', label: 'Median' },
+  { key: 'p95', label: 'P95' },
+  { key: 'maximum', label: 'Maximum' },
+] as const;
+const ticks = [6,5,4,3,2,1,0];
+const pos = (value: number) => (Math.log10(value) + 6)/6*100 + '%';
+---
+<FigureFrame number={5} title="What the median hides" evidence="Measured position rounding from Experiment 009"
+  caption="The pooled statistics combine the same configurations at a selected offset. The table separates their normalized reference errors by signed displacement.">
+  <rope-tail>
+    <fieldset>
+      <legend>Sampled offset</legend>
+      {groups.map(({offset}, i) => <label><input type="radio" name="tail-offset" value={offset} checked={i === 1}/> {formatCount(offset)}</label>)}
+    </fieldset>
+    {groups.map(({offset, pool, subgroups}, i) => <section data-tail={offset} hidden={i !== 1}>
+      <div class="tail-plot" aria-hidden="true">
+        <div class="tail-axes">
+          {ticks.map(tick => <span style={'--x:' + pos(10 ** -tick)}><i></i><b>10<sup>{tick ? '−' + tick : '0'}</sup></b></span>)}
+        </div>
+        <i class="span" style={'--start:' + pos(pool.normalized_error.median) + ';--end:' + pos(pool.normalized_error.p95)}></i>
+        {keys.map(({key,label}) => <span class:list={['marker',key]} style={'--x:' + pos(pool.normalized_error[key])}><i></i><b>{label}</b></span>)}
+      </div>
+      <p class="plot-caption">Pooled normalized reference error (logarithmic scale)</p>
+      <dl class="values">
+        {keys.map(({key,label}) => <div><dt>{label}</dt><dd>{formatError(pool.normalized_error[key])}</dd></div>)}
+        <div><dt>P95 divided by median</dt><dd>{formatCount(Math.round(pool.normalized_error.p95/pool.normalized_error.median))}×</dd></div>
+      </dl>
+      <div class="figure-table" tabindex="0" role="region" aria-label="Position rounding error by signed displacement">
+        <table>
+          <caption>{formatCount(subgroups[0].samples)} records per displacement</caption>
+          <thead><tr><th scope="col">Displacement</th><th scope="col" class="number">Median</th><th scope="col" class="number">P95</th></tr></thead>
+          <tbody>{subgroups.map(row => <tr><th scope="row">−{formatCount(-row.relative_displacement)}</th>
+            <td class="number">{formatError(row.normalized_error.median)}</td><td class="number">{formatError(row.normalized_error.p95)}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </section>)}
+    <output class="screenreader" aria-live="polite"></output>
+  </rope-tail>
+</FigureFrame>
+<script>
+  customElements.define('rope-tail', class extends HTMLElement {
+    connectedCallback() {
+      const output = this.querySelector('output')!;
+      this.addEventListener('change', event => {
+        if (!(event.target instanceof HTMLInputElement)) return;
+        const offset = event.target.value;
+        this.querySelectorAll<HTMLElement>('[data-tail]').forEach(section => section.hidden = section.dataset.tail !== offset);
+        output.textContent = 'Position rounding results at offset ' + Number(offset).toLocaleString('en-US') + '.';
+      });
+    }
+  });
+</script>
+<style>
+  fieldset { display: flex; gap: .3rem 1rem; flex-wrap: wrap; padding: 0; border: 0; margin: 0 0 .8rem; }
+  legend { color: var(--accent); font: .76rem/1.5 var(--mono); }
+  input { accent-color: var(--accent); }
+  [data-tail][hidden] { display: none; }
+  .tail-plot { height: 6rem; margin-inline: 1.25rem; position: relative; }
+  .tail-axes { position: absolute; inset: .4rem 0 0; }
+  .tail-axes span { position: absolute; height: 100%; left: var(--x); transform: translateX(-50%); display: grid; justify-items: center; color: var(--muted); font: .72rem/1 var(--mono); }
+  .tail-axes i { height: 4.2rem; border-inline-start: 1px solid var(--rule); }
+  .tail-axes b { font-weight: normal; }
+  .span { position: absolute; left: var(--start); width: calc(var(--end) - var(--start)); top: 2.35rem; border-block-start: 1px dashed var(--accent); }
+  .marker { position: absolute; left: var(--x); top: 2.35rem; display: grid; justify-items: center; transform: translate(-50%, -.27rem); font: .7rem/1.4 var(--mono); }
+  .marker i { width: .58rem; height: .58rem; border-radius: 50%; background: var(--accent); }
+  .marker b { position: absolute; bottom: .7rem; white-space: nowrap; font-weight: normal; }
+  .marker.p95 i { background: #a87b42; }
+  .marker.maximum i { background: #a56854; border-radius: 1px; transform: rotate(45deg); }
+  .marker.maximum { top: 3.35rem; }
+  .marker.maximum b { bottom: auto; top: .7rem; }
+  .plot-caption { text-align: center; font: .74rem/1.5 var(--mono); color: var(--muted); margin: .2rem 0 .75rem; }
+  .values { display: flex; flex-wrap: wrap; gap: .45rem 1.2rem; padding-top: .55rem; border-block-start: 1px solid var(--rule); }
+  .values dt, caption { color: var(--muted); font-size: .86rem; }
+  .values dd { font: .88rem/1.5 var(--mono); color: var(--accent); margin: 0; white-space: nowrap; }
+</style>

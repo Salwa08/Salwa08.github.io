@@ -1,0 +1,85 @@
+---
+import FigureFrame from './FigureFrame.astro';
+const rows = [
+  { token: 'sky', values: [0.75, -0.25, 0.5, 0.125] },
+  { token: 'blue', values: [-0.5, 0.75, 0.25, -0.25] },
+  { token: 'why', values: [0.125, 0.5, -0.75, 0.25] },
+  { token: '?', values: [0.25, -0.5, -0.25, 0.75] },
+];
+const x = (column: number) => 145 + column * 65;
+const y = (row: number) => 46 + row * 40;
+const tone = (value: number) => 'color-mix(in srgb, ' + (value < 0 ? '#ab7d43' : 'var(--accent)') + ' ' + (16 + 33 * Math.abs(value)) + '%, var(--paper))';
+---
+<FigureFrame number={2} title="Inside the embedding matrix" evidence="Synthetic demonstration"
+  caption="The token ID selects a row of the embedding matrix. The four IDs and vectors here are illustrative.">
+  <chapter-embedding>
+    <fieldset class="token-picks">
+      <legend class="screenreader">Choose a token to retrieve its vector</legend>
+      {rows.map(({ token }, i) => <label><input type="radio" name="embedding-token" value={i} checked={i === 0}/><span>{token}</span></label>)}
+    </fieldset>
+    <svg viewBox="0 0 460 282" aria-hidden="true">
+      <text x="271" y="25" class="diagram-label">Embedding matrix E</text>
+      <text x="52" y="107" class="diagram-label">Token ID</text>
+      <rect x="18" y="117" width="68" height="39" rx="2" class="lookup-box"/>
+      <text data-token-id x="52" y="142" class="diagram-value">0</text>
+      {rows.map(({ values }, i) => <g data-row={i} class:list={{ selected: i === 0 }}>
+        <path d={'M86 136h23V' + (y(i) + 6) + 'H137m-6-4 6 4-6 4'} class="input-route"/>
+        <path d={'M403 ' + (y(i) + 17) + 'h32V220H271v10m-5-5 5 5 5-5'} class="output-route"/>
+        <rect x="139" y={y(i) - 4} width="263" height="42" rx="2" class="row-plate"/>
+        <text x="129" y={y(i) + 22} class="row-index">{i}</text>
+        {values.map((value, column) => <g>
+          <rect x={x(column)} y={y(i)} width="57" height="34" rx="2" fill={tone(value)} />
+          <text x={x(column) + 28.5} y={y(i) + 22} class="diagram-value">{value}</text>
+        </g>)}
+      </g>)}
+      <g data-vector>
+        {rows[0].values.map((value, column) => <g>
+          <rect x={x(column)} y="235" width="57" height="34" rx="2" fill={tone(value)} />
+          <text x={x(column) + 28.5} y="257" class="diagram-value">{value}</text>
+        </g>)}
+      </g>
+      <text data-vector-label x="52" y="256" class="diagram-label">E[0]</text>
+    </svg>
+    <output class="figure-readout" aria-live="polite">Token ID 0 retrieves E[0] = [0.75, -0.25, 0.5, 0.125]</output>
+  </chapter-embedding>
+</FigureFrame>
+<script>
+  customElements.define('chapter-embedding', class extends HTMLElement {
+    connectedCallback() {
+      const rows = [...this.querySelectorAll('[data-row]')];
+      const output = this.querySelector('output')!;
+      const vector = [...this.querySelectorAll('[data-vector] > g')];
+      this.addEventListener('change', event => {
+        if (!(event.target instanceof HTMLInputElement)) return;
+        const index = Number(event.target.value);
+        rows.forEach((row, i) => row.classList.toggle('selected', i === index));
+        const label = 'E[' + index + ']';
+        this.querySelector('[data-token-id]')!.textContent = String(index);
+        this.querySelector('[data-vector-label]')!.textContent = label;
+        const cells = [...rows[index].querySelectorAll(':scope > g')];
+        cells.forEach((cell, column) => {
+          vector[column].querySelector('rect')!.setAttribute('fill', cell.querySelector('rect')!.getAttribute('fill')!);
+          vector[column].querySelector('text')!.textContent = cell.querySelector('text')!.textContent;
+        });
+        output.textContent = 'Token ID ' + index + ' retrieves ' + label + ' = [' + cells.map(cell => cell.textContent?.trim()).join(', ') + ']';
+      });
+    }
+  });
+</script>
+<style>
+  .token-picks { display: flex; justify-content: center; flex-wrap: wrap; gap: .5rem; border: 0; padding: 0; margin: 0 0 .65rem; min-inline-size: 0; }
+  .token-picks label { position: relative; }
+  .token-picks input { position: absolute; opacity: 0; }
+  .token-picks span { display: grid; min-height: 2.55rem; min-width: 2.55rem; place-items: center; padding: .25rem .75rem; border: 1px solid var(--rule); font: .85rem var(--mono); }
+  .token-picks input:checked + span { color: var(--paper); background: var(--accent); border-color: var(--accent); }
+  .token-picks input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
+  svg { width: min(100%, 31rem); display: block; margin-inline: auto; }
+  svg text { fill: var(--ink); text-anchor: middle; }
+  .diagram-value, .row-index { font: 18px var(--mono); }
+  .diagram-label { font: 19px var(--display); }
+  .lookup-box, .row-plate { fill: none; stroke: var(--accent); stroke-width: 2; }
+  :is(.row-plate, .input-route, .output-route) { visibility: hidden; }
+  .selected :is(.row-plate, .input-route, .output-route) { visibility: visible; }
+  :is(.input-route, .output-route) { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; }
+  .input-route { stroke: var(--ink); }
+</style>

@@ -1,0 +1,128 @@
+---
+import FigureFrame from './FigureFrame.astro';
+import { visibleKeys } from './models';
+
+interface Props { number?: number; includeUnmasked?: boolean }
+const { number = 4, includeUnmasked = false } = Astro.props;
+const names = ['A', 'B', 'C', 'D'];
+const order = includeUnmasked ? [2, 1, 0, 3] : [0, 1, 2, 3];
+const labels = order.map(i => names[i]);
+const fixed = visibleKeys(order, false);
+const joint = visibleKeys(order, true);
+const conditions = [
+  ...(includeUnmasked ? [{ caption: 'Unmasked', kind: 'unmasked', mask: order.map(() => order.map(() => true)) }] : []),
+  { caption: 'Fixed causal mask', kind: 'fixed', mask: fixed },
+  { caption: 'Jointly transformed mask', kind: 'joint', mask: joint },
+];
+const different = (row: number, column: number) => fixed[row][column] !== joint[row][column];
+const initialDifferences = fixed.flatMap((row, r) => row.filter((_, c) => different(r, c))).length;
+---
+<FigureFrame {number} title={includeUnmasked ? 'The causal mask intervention' : 'Attention and symmetry'} evidence="Synthetic demonstration"
+  caption={includeUnmasked ? 'The unmasked condition sees every key. The fixed mask follows the new sequence positions. The transformed mask carries the original visibility relationships into the new order.' : 'The fixed mask follows positions. The jointly permuted mask follows the original relationships between tokens.'}>
+  <chapter-symmetry data-order={order.join(',')}>
+    <div class="token-controls" role="group" aria-label="Reorder the token sequence">
+      {labels.map((label, i) => <button type="button" data-token={i} aria-pressed="false" aria-label={'Token ' + label + ', position ' + (i + 1)} draggable="true">{label}</button>)}
+      <button type="button" data-reset>Reset order</button>
+    </div>
+    <p class="figure-note">Select any two tokens to exchange them. You can also drag one onto another.</p>
+    <div class="mask-pair">
+      {conditions.map(({ caption, kind, mask }) => (
+        <table data-mask={kind}>
+          <caption>{caption}</caption>
+          <thead><tr><th scope="col">Query</th>{labels.map(label => <th scope="col" data-label>{label}</th>)}</tr></thead>
+          <tbody>{mask.map((row, r) => <tr><th scope="row" data-label>{labels[r]}</th>{row.map((visible, c) => {
+            const differs = kind !== 'unmasked' && different(r, c);
+            return <td data-visible={visible} data-differs={differs ? '' : undefined}><span class="screenreader">{visible ? 'Visible' : 'Blocked'}{differs ? ', differs between the causal masks' : ''}</span></td>;
+          })}</tr>)}</tbody>
+        </table>
+      ))}
+    </div>
+    <p class="figure-note">Rows are queries and columns are keys. Filled means visible. An outlined cell differs between the two causal masks.</p>
+    <output class="figure-readout" aria-live="polite">{labels.join(' ')}. {initialDifferences ? initialDifferences + ' mask cells differ.' : 'Both masks show the same visibility.'}</output>
+  </chapter-symmetry>
+</FigureFrame>
+<script>
+  import { visibleKeys } from './models';
+  customElements.define('chapter-symmetry', class extends HTMLElement {
+    connectedCallback() {
+      const tokens = [...this.querySelectorAll<HTMLButtonElement>('[data-token]')];
+      const output = this.querySelector('output')!;
+      const tables = [...this.querySelectorAll<HTMLTableElement>('[data-mask]')];
+      const names = ['A', 'B', 'C', 'D'];
+      let positions = this.dataset.order!.split(',').map(Number);
+      let selected: number | undefined;
+      let dragging: number | undefined;
+      const update = () => {
+        tokens.forEach((button, i) => {
+          const token = names[positions[i]];
+          button.textContent = token;
+          button.setAttribute('aria-label', 'Token ' + token + ', position ' + (i + 1));
+          button.setAttribute('aria-pressed', String(i === selected));
+        });
+        const masks = [visibleKeys(positions, false), visibleKeys(positions, true)];
+        let differences = 0;
+        tables.forEach(table => {
+          const kind = table.dataset.mask;
+          table.querySelectorAll('[data-label]').forEach((cell, index) => cell.textContent = names[positions[index % 4]]);
+          table.querySelectorAll<HTMLTableCellElement>('td').forEach((cell, index) => {
+            const row = Math.floor(index / 4);
+            const column = index % 4;
+            const allowed = kind === 'unmasked' || masks[kind === 'joint' ? 1 : 0][row][column];
+            const differs = kind !== 'unmasked' && masks[0][row][column] !== masks[1][row][column];
+            if (differs && kind === 'fixed') differences++;
+            cell.dataset.visible = String(allowed);
+            cell.toggleAttribute('data-differs', differs);
+            cell.firstElementChild!.textContent = (allowed ? 'Visible' : 'Blocked') + (differs ? ', differs between the causal masks' : '');
+          });
+        });
+        const order = positions.map(index => names[index]).join(' ');
+        const comparison = differences ? differences + ' mask cells differ.' : 'Both masks show the same visibility.';
+        output.textContent = selected === undefined ? order + '. ' + comparison : 'Token ' + names[positions[selected]] + ' selected. Choose another token.';
+      };
+      const swap = (a: number, b: number) => {
+        [positions[a], positions[b]] = [positions[b], positions[a]];
+        selected = undefined;
+        update();
+      };
+      tokens.forEach((button, index) => {
+        button.addEventListener('click', () => {
+          if (selected !== undefined && selected !== index) {
+            swap(selected, index);
+            return;
+          }
+          selected = selected === index ? undefined : index;
+          update();
+        });
+        button.addEventListener('dragstart', event => {
+          dragging = index;
+          event.dataTransfer?.setData('text/plain', names[positions[index]]);
+        });
+        button.addEventListener('dragover', event => { if (dragging !== undefined) event.preventDefault(); });
+        button.addEventListener('drop', event => {
+          if (dragging === undefined) return;
+          event.preventDefault();
+          swap(dragging, index);
+          dragging = undefined;
+        });
+        button.addEventListener('dragend', () => { dragging = undefined; });
+      });
+      this.querySelector('[data-reset]')!.addEventListener('click', () => { positions = [0, 1, 2, 3]; selected = undefined; update(); });
+      update();
+    }
+  });
+</script>
+<style is:global>
+  chapter-symmetry .token-controls { display: flex; flex-wrap: wrap; gap: .4rem; }
+  chapter-symmetry [data-token] { min-width: 2.7rem; font: .9rem var(--mono); }
+  chapter-symmetry [data-token][aria-pressed=true] { background: var(--accent); color: var(--paper); }
+  chapter-symmetry [data-reset] { padding-inline: .65rem; }
+  chapter-symmetry .mask-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
+  chapter-symmetry .mask-pair table { table-layout: fixed; }
+  chapter-symmetry caption { text-align: start; color: var(--muted); margin-bottom: .3rem; }
+  chapter-symmetry .mask-pair th:first-child { width: 3.6rem; }
+  chapter-symmetry .mask-pair :is(th, td) { font: .86rem/1.4 var(--mono); padding: .35rem .23rem; text-align: center; }
+  chapter-symmetry .mask-pair td { background: var(--feature); border: 3px solid var(--paper); padding: .43rem 0; position: relative; }
+  chapter-symmetry td[data-visible=true] { background: var(--accent); }
+  chapter-symmetry td[data-differs]::after { content: ''; position: absolute; inset: .14rem; border: 2px solid currentColor; }
+  chapter-symmetry td[data-differs][data-visible=true]::after { color: var(--paper); }
+</style>

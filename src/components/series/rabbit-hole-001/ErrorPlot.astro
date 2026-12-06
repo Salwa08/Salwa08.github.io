@@ -1,0 +1,98 @@
+---
+import FigureFrame from '../chapter-01/FigureFrame.astro';
+import { symmetry, formatCount, formatError } from '../chapter-01/results';
+
+const series = symmetry.non_identity_statistics;
+const rows = series.filter(row => row.dtype === 'torch.float32');
+const labels = ['Unmasked', 'Fixed causal', 'Transformed mask'];
+const metrics = [{ key: 'median', name: 'Median' }, { key: 'p95', name: 'P95' }, { key: 'maximum', name: 'Maximum' }];
+const ticks = [-16, -12, -8, -4, 0, 2] as const;
+const axisPosition = (value: number) => 100 * (Math.log10(value) + 16) / 18;
+const snapshot = series.map(({ dtype, tolerance, median, p95, maximum }) => ({
+  dtype, tolerance, median, p95, maximum,
+}));
+---
+<FigureFrame number={4} title="Two different kinds of error" evidence="Measured results from Experiment 004"
+  caption="Each point summarizes the largest absolute output difference for each comparison. The horizontal scale is logarithmic. The vertical rule marks the threshold for the selected precision.">
+  <attention-error-plot data-values={JSON.stringify(snapshot)}>
+    <div class="plot-pickers">
+      <fieldset>
+        <legend>Precision</legend>
+        {[['torch.float32','FP32'], ['torch.float64','FP64']].map(([value,label], index) => <label><input type="radio" name="sweep-dtype" {value} checked={!index}/> {label}</label>)}
+      </fieldset>
+      <fieldset>
+        <legend>Statistic</legend>
+        {metrics.map(({key, name}, index) => <label><input type="radio" name="sweep-statistic" value={key} checked={!index}/> {name}</label>)}
+      </fieldset>
+    </div>
+    <div role="status">
+      <div class="graph" style={'--threshold:' + axisPosition(rows[0].tolerance) + '%'}>
+        {rows.map((row, index) => <div class="graph-row">
+          <div class="condition"><span>{labels[index]}</span><code data-reading>{formatError(row.median)}</code></div>
+          <div class="dots" aria-hidden="true">
+            {ticks.map(exponent => <i class="tick-line" style={'--x:' + axisPosition(10 ** exponent) + '%'}></i>)}
+            <i class="threshold"></i>
+            <i class:list={['dot', row.condition === 'fixed_mask' && 'structural']} data-dot style={'--x:' + axisPosition(row.median) + '%'}></i>
+          </div>
+        </div>)}
+        <div class="graph-axis" aria-hidden="true"><div></div><div class="tick-labels">
+          {ticks.map(exponent => <span style={'--x:' + axisPosition(10 ** exponent) + '%'}>10<sup>{exponent}</sup></span>)}
+        </div></div>
+      </div>
+      <p class="axis-caption">Maximum absolute output discrepancy</p>
+      <p class="threshold-caption">Acceptance threshold <code data-tolerance>{formatError(rows[0].tolerance)}</code></p>
+    </div>
+    <p class="figure-note">{formatCount(rows[0].samples)} non-identity comparisons per masking condition and precision. P95 uses linear interpolation.</p>
+  </attention-error-plot>
+</FigureFrame>
+<script>
+  import { formatError } from '../../../lib/research-format';
+  type Statistic = 'median' | 'p95' | 'maximum';
+  type Point = Record<Statistic, number> & { dtype: string; tolerance: number };
+  customElements.define('attention-error-plot', class extends HTMLElement {
+    connectedCallback() {
+      const data: Point[] = JSON.parse(this.dataset.values!);
+      const graph = this.querySelector<HTMLElement>('.graph')!;
+      const dots = this.querySelectorAll<HTMLElement>('[data-dot]');
+      const readings = this.querySelectorAll('[data-reading]');
+      const tolerance = this.querySelector('[data-tolerance]')!;
+      const axisPosition = (value: number) => 100 * (Math.log10(value) + 16) / 18 + '%';
+      this.addEventListener('change', () => {
+        const dtype = this.querySelector<HTMLInputElement>('[name=sweep-dtype]:checked')!.value;
+        const metric = this.querySelector<HTMLInputElement>('[name=sweep-statistic]:checked')!.value as Statistic;
+        const points = data.filter(row => row.dtype === dtype);
+        points.forEach((row, index) => {
+          const value = row[metric];
+          dots[index].hidden = value === 0;
+          if (value > 0) dots[index].style.setProperty('--x', axisPosition(value));
+          readings[index].textContent = value === 0 ? '0 (outside log scale)' : formatError(value);
+        });
+        graph.style.setProperty('--threshold', axisPosition(points[0].tolerance));
+        tolerance.textContent = formatError(points[0].tolerance);
+      });
+    }
+  });
+</script>
+<style>
+  .plot-pickers { display: flex; flex-wrap: wrap; gap: .45rem 1.35rem; padding: 0 0 .65rem; }
+  fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .35rem .85rem; }
+  legend { color: var(--accent); font: .78rem/1.6 var(--mono); }
+  label { font-size: .92rem; }
+  input { accent-color: var(--accent); }
+  .graph { padding-inline: .35rem 1.25rem; }
+  :is(.graph-row,.graph-axis) { display: grid; grid-template-columns: clamp(5.25rem,21vw,8.5rem) minmax(0,1fr); gap: .5rem; }
+  .graph-row { min-height: 3.35rem; }
+  .graph-row + .graph-row { border-block-start: 1px solid var(--rule); }
+  .condition { align-self: center; display: grid; font-size: .92rem; line-height: 1.34; }
+  .condition code { width: max-content; max-width: 100%; }
+  .dots, .tick-labels { position: relative; }
+  .dots::before { content: ''; position: absolute; top: 50%; inset-inline: 0; border-block-start: 1px solid var(--rule); }
+  .tick-line, .threshold { position: absolute; inset-block: 0; left: var(--x); border-inline-start: 1px solid var(--rule); }
+  .threshold { left: var(--threshold); border-color: var(--ink); border-style: dashed; border-width: 0 0 0 1px; }
+  .dot { position: absolute; top: 50%; left: var(--x); width: .68rem; height: .68rem; border-radius: 50%; transform: translate(-50%,-50%); background: var(--accent); }
+  .dot.structural { background: #ad8050; border-radius: 1px; transform: translate(-50%,-50%) rotate(45deg); }
+  .tick-labels { min-height: 1.4rem; margin-block-start: .25rem; }
+  .tick-labels span { position: absolute; left: var(--x); translate: -50% 0; white-space: nowrap; color: var(--muted); font: .7rem/1.5 var(--mono); }
+  .axis-caption, .threshold-caption { text-align: center; font-size: .9rem; color: var(--accent); margin: .3rem 0; }
+  .threshold-caption::before { content: ''; display: inline-block; width: .85rem; border-block-start: 1px dashed var(--ink); vertical-align: middle; margin-inline-end: .35rem; }
+</style>

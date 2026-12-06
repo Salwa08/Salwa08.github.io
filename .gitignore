@@ -6,6 +6,24 @@ dist/
 # dependencies
 node_modules/
 
+# Local Python experiment environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.uv-cache/
+
+# Raw experiment output
+/experiments/**/results/*
+!/experiments/**/results/.gitkeep
+!/experiments/from-tokens-to-silicon/chapter-01/results/04_attention_symmetry_sweep.csv
+!/experiments/from-tokens-to-silicon/chapter-01/results/07_rope_error_sources.csv
+!/experiments/from-tokens-to-silicon/chapter-01/results/08_rope_cache_equivalence.csv
+!/experiments/from-tokens-to-silicon/chapter-01/results/09_rope_stability_sweep.csv
+
 # logs
 npm-debug.log*
 yarn-debug.log*

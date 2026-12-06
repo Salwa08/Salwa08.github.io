@@ -1,0 +1,60 @@
+---
+import FigureFrame from '../chapter-01/FigureFrame.astro';
+const stages = [
+  { key: 'position', label: 'Position representation', title: 'Position rounding', explanation: 'Two distinct integer positions can round to one FP32 number. Higher precision later in the pipeline cannot restore their separation.' },
+  { key: 'frequency', label: 'Shared frequency approximation', title: 'Frequency rounding', explanation: 'Both vectors use the same approximated frequency. In exact arithmetic, its error depends on the displacement between them.' },
+  { key: 'phase', label: 'Computed phase representation', title: 'Phase rounding', explanation: 'The two phases round separately. Their rounding errors can change the relative angle before sine or cosine is evaluated.' },
+  { key: 'trig', label: 'Trigonometric evaluation', title: 'Trigonometric rounding', explanation: 'The phase is already rounded in the FP32 trigonometry test. Comparing with FP64 trigonometry at the same rounded phases isolates the extra effect of evaluation.' },
+];
+---
+<FigureFrame number={2} title="Anatomy of a numerical rotation" evidence="Illustration of Experiment 007"
+  caption="The interventions change selected parts of the angular calculation. Every strategy applies FP32 coefficients to FP32 vectors.">
+  <rope-stages data-active="phase">
+    <div class="pipeline" aria-hidden="true">
+      <div class="inputs"><div data-stage="position">Position <b>p</b></div><div data-stage="frequency">Frequency <b>ω</b></div></div>
+      <svg viewBox="0 0 220 33"><path d="M55 0v12h110V0M110 12v19m-4-5 4 5 4-5"/></svg>
+      <div data-stage="phase">Phase computation <b>θ = pω</b></div>
+      <i></i>
+      <div data-stage="trig">Trigonometric evaluation <b>sin θ, cos θ</b></div>
+      <i></i>
+      <div>Vector rotation <b>x′ = x cos θ − y sin θ</b></div>
+    </div>
+    <fieldset>
+      <legend>Inspect a stage</legend>
+      {stages.map(({ key, label }) => <label><input type="radio" name="rope-stage" value={key} checked={key === 'phase'} /> {label}</label>)}
+    </fieldset>
+    <div class="stage-details" aria-live="polite">
+      {stages.map(({ key, title, explanation }) => <p data-explanation={key} hidden={key !== 'phase'}>
+        <strong>{title}.</strong> {explanation}
+      </p>)}
+    </div>
+  </rope-stages>
+</FigureFrame>
+<script>
+  customElements.define('rope-stages', class extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener('change', event => {
+        if (!(event.target instanceof HTMLInputElement)) return;
+        this.dataset.active = event.target.value;
+        this.querySelectorAll<HTMLElement>('[data-explanation]').forEach(section => {
+          section.hidden = section.dataset.explanation !== this.dataset.active;
+        });
+      });
+    }
+  });
+</script>
+<style>
+  .pipeline { display: grid; justify-items: center; text-align: center; font: .92rem/1.35 var(--display); padding-block: .35rem .8rem; }
+  .pipeline > div:not(.inputs), .inputs > div { width: min(100%, 16rem); padding: .45rem .65rem; border: 1px solid var(--rule); background: var(--feature); }
+  .pipeline .inputs { width: min(100%, 20rem); display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
+  .pipeline b { display: block; font: .87rem/1.6 var(--mono); color: var(--accent); }
+  .pipeline svg { width: min(100%,20rem); height: 1.55rem; stroke: var(--muted); fill: none; }
+  .pipeline i { height: .95rem; border-inline-start: 1px solid var(--muted); position: relative; }
+  .pipeline i::after { content: ''; position: absolute; left: -.26rem; bottom: .12rem; width: .38rem; height: .38rem; border-block-end: 1px solid var(--muted); border-inline-end: 1px solid var(--muted); transform: rotate(45deg); }
+  [data-active=position] [data-stage=position], [data-active=frequency] [data-stage=frequency], [data-active=phase] [data-stage=phase], [data-active=trig] [data-stage=trig] { border-color: #ad8050; outline: 1px solid #ad8050; }
+  fieldset { padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: .25rem .9rem; }
+  legend { font: .78rem/1.6 var(--mono); color: var(--accent); }
+  input { accent-color: var(--accent); }
+  .stage-details { border-block-start: 1px solid var(--rule); margin-top: .65rem; padding-top: .65rem; }
+  .stage-details p { margin: 0; }
+</style>

@@ -1,0 +1,54 @@
+---
+import type { ReviewerState } from '../lib/editorial';
+const { state } = Astro.props as { state: ReviewerState };
+const head = {
+  observing: 'translate(40 23)', investigating: 'translate(60 33) rotate(16)',
+  contemplating: 'translate(36 22) rotate(-11)', confused: 'translate(43 23) rotate(21)',
+  satisfied: 'translate(39 31) rotate(-8)', sleeping: 'translate(30 44) rotate(24)',
+}[state];
+const bodies = {
+  observing: 'M33 33C26 47 28 58 22 64Q23 69 39 66Q50 69 69 65C81 59 68 47 54 43L46 31Z',
+  investigating: 'M51 30C42 33 29 39 24 47S19 61 26 64L75 65Q82 62 74 59L57 59L61 43Z',
+  contemplating: 'M34 30Q23 45 31 58Q22 63 31 67L63 66Q74 63 68 54Q64 44 49 37L44 29Z',
+  confused: 'M33 32Q23 43 33 54L30 63Q32 67 44 65L68 66Q78 60 65 48L49 37Z',
+  satisfied: 'M34 39Q21 44 19 56Q23 67 56 65L80 66Q86 62 75 58Q69 44 49 43Z',
+  sleeping: 'M21 43C24 32 47 29 65 34C91 40 95 61 73 65L31 65Q13 63 21 43Z',
+}[state];
+const resting = state === 'sleeping' || state === 'satisfied';
+---
+<g stroke-linecap="round" stroke-linejoin="round">
+  <path d="M11 68h74m-58 3h30m16 0h12" stroke="currentColor" stroke-width=".65" opacity=".45"/>
+  {!resting && <g class="cat-tail" fill="none">
+    <path d={state === 'investigating' ? 'M27 53Q8 55 10 43Q11 36 18 36' : 'M64 59Q89 66 83 49Q80 41 88 39'} stroke="var(--ink)" stroke-width="5.7"/>
+    <path d={state === 'investigating' ? 'M27 53Q8 55 10 43Q11 36 18 36' : 'M64 59Q89 66 83 49Q80 41 88 39'} stroke="#24251f" stroke-width="4.1"/>
+  </g>}
+  <path d={bodies} fill="#24251f" stroke="var(--ink)" stroke-width=".8"/>
+  <g fill="none" stroke="#c9c7b1" stroke-width=".8" opacity=".8">
+    {state === 'sleeping'
+      ? <path d="M47 38Q72 34 80 50Q85 62 57 62Q43 61 48 55M70 39l-3 4m7-2-4 5m8-2-4 4"/>
+      : <path d="M33 43q-4 7-3 11m5-9-2 5m9 7q4 3 1 7m11-16q10 1 12 6m-9-2 6 4m-8-1 5 4"/>}
+    {state === 'investigating' && <path d="M56 48q-1 10 13 12m-10 2 2 2m4-2 2 2"/>}
+    {state === 'contemplating' && <path d="M36 47q-5-10 5-14m-4 3 4-4m-3 6 5-5"/>}
+    {state === 'satisfied' && <path d="M51 59q-9 4-19 2m40-10q10 10-5 12"/>}
+  </g>
+  <g transform={head}>
+    <path d="M-17 0l-2-16 12 8Q2-11 8-7l12-10-2 18q3 12-8 16-13 4-24-3-6-5-3-14Z" fill="#24251f" stroke="var(--ink)" stroke-width=".8"/>
+    <g fill="none" stroke="#dad6bd" stroke-width="1">
+      <path d="m-16-12 7 6-6-2"/>
+      <path class="cat-ear" d="m11-7 6-6-2 5"/>
+      {resting ? <path d={state === 'sleeping' ? 'M-12 4q4 4 8 1m9 0q4 3 8-1' : 'M-12 5q4-5 8 0m9 0q4-5 8 0'}/>
+        : <g class="cat-blink">
+          <path d={state === 'confused' ? 'M-13 4q3-3 7 0-3 2-7 0Zm17 0q5-7 10 0-5 6-10 0Z' : state === 'contemplating' ? 'M-13 5q5-4 9 0-6 2-9 0Zm17 0q4-4 10-1-5 3-10 1Z' : 'M-13 4q4-5 9 0-4 4-9 0Zm17 0q5-5 10-1-4 5-10 1Z'} fill="#e8e3c9" stroke-width=".55"/>
+          <path d={state === 'investigating' ? 'M-7 2v3m17-4v4' : 'M-9 2v3m18-4v4'} stroke="#24251f" stroke-width="1.55"/>
+        </g>}
+      <path d="m-2 9 4-.3-2 1.7m-4 2q4 3 8 0" stroke-width=".8"/>
+      <path d="m-9 9-9-1m9 3-8 1m26-4 9-1m-9 3 9 1" stroke-width=".65"/>
+    </g>
+  </g>
+  <g fill="none" stroke="var(--accent)" stroke-width="1">
+    {state === 'investigating' && <path d="M86 44a5.5 5.5 0 1 0 0 .1m-3.7 4 5 8m-4.7-13 1-1"/>}
+    {state === 'contemplating' && <path d="M68 21q-3 0-4 5l-2 7m0-7h6m4 1q3 2 0 6m8-9q-3 2-1 8"/>}
+    {state === 'confused' && <path d="M70 15q0-4 4-4 5 0 4 4-.5 2-3 3-1 1-1 3m0 3v.4"/>}
+    {state === 'satisfied' && <path d="M71 23q0 5-5 5 5 0 5 5 0-5 5-5-5 0-5-5Zm10 14h6m-3-3v6"/>}
+  </g>
+</g>

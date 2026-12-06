@@ -1,0 +1,74 @@
+---
+import FigureFrame from './FigureFrame.astro';
+import { rotationCounts } from './models';
+import { cache, formatCount, formatError } from './results';
+interface Props { number?: number; explore?: boolean }
+const { number = 7, explore = false } = Astro.props;
+const steps = Array.from({ length: explore ? 8 : 6 }, (_, i) => i + 1);
+const small = rotationCounts(steps.length);
+const limit = cache.by_dtype[0].samples;
+const maximum = Math.max(...cache.by_dtype.flatMap(row => [row.key_error.maximum, row.score_error.maximum, row.output_error.maximum]));
+---
+<FigureFrame {number} title="Rotate once, reuse forever" evidence="Analytical counts and measured equivalence"
+  caption="Each row is a decoding step and each column represents a key. Both methods still compare the query with all available keys.">
+  <div data-rotation-counts={explore ? '' : undefined}>
+  <div class="decode-pair">
+    {[false, true].map(cached => <section>
+      <h4>{cached ? 'Cache rotated keys' : 'Rotate every key again'}</h4>
+      <div class="decode-grid" style={'--steps:' + steps.length} aria-hidden="true">
+        <div class="decode-row"><span>Step</span>{steps.map(key => <span>{key}</span>)}</div>
+        {steps.map(step => <div class="decode-row" data-step={step}>
+          <span>{step}</span>{steps.slice(0, step).map(key => <span class:list={['decode-key', cached && key < step && 'reused']}></span>)}
+        </div>)}
+      </div>
+      <p class="rotation-total" data-total={cached ? 'cached' : 'recomputed'}>{cached ? small.cached : small.recomputed} rotations in {steps.length} steps</p>
+    </section>)}
+  </div>
+  <p class="figure-note decode-legend"><span><i class="decode-key" aria-hidden="true"></i> Rotation</span><span><i class="decode-key reused" aria-hidden="true"></i> Reuse</span></p>
+  {explore && <>
+    <div class="figure-controls"><label>Decoding steps <input type="range" min="1" max={steps.length} value={steps.length} /></label></div>
+    <output class="figure-readout" aria-live="polite">{steps.length} steps. {small.recomputed} repeated rotations, {small.cached} cached rotations.</output>
+  </>}
+  <div class="cache-result">
+    <p><strong>At {formatCount(limit)} steps</strong>, the naive baseline uses {formatCount(rotationCounts(limit).recomputed)} rotations and caching uses {formatCount(limit)}.</p>
+    <p><strong>Measured on CPU</strong>, the maximum difference was {formatError(maximum)} for keys, scores, and outputs in FP32 and FP64 for the tested tensors.</p>
+    {explore && <p>The archived counts give a {cache.by_dtype[0].rotation_reduction}× reduction in key-vector rotations. Experiment 008 did not measure latency.</p>}
+  </div>
+  </div>
+</FigureFrame>
+<script>
+  import { rotationCounts } from './models';
+  document.querySelectorAll('[data-rotation-counts]').forEach(figure => {
+    const slider = figure.querySelector('input')!;
+    const output = figure.querySelector('output')!;
+    slider.addEventListener('input', () => {
+      const steps = slider.valueAsNumber;
+      const { cached, recomputed } = rotationCounts(steps);
+      const stepLabel = steps === 1 ? '1 step' : steps + ' steps';
+      const rotations = (count: number) => count === 1 ? '1 rotation' : count + ' rotations';
+      figure.querySelectorAll<HTMLElement>('[data-step]').forEach(row => {
+        row.toggleAttribute('data-future', Number(row.dataset.step) > steps);
+      });
+      figure.querySelector('[data-total=cached]')!.textContent = rotations(cached) + ' in ' + stepLabel;
+      figure.querySelector('[data-total=recomputed]')!.textContent = rotations(recomputed) + ' in ' + stepLabel;
+      const noun = steps === 1 ? ' rotation' : ' rotations';
+      output.textContent = stepLabel + '. ' + recomputed + ' repeated' + noun + ', ' + cached + ' cached' + noun + '.';
+    });
+  });
+</script>
+<style>
+  .decode-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .65rem 1rem; }
+  section { border-block-start: 1px solid var(--rule); padding-top: .5rem; }
+  h4 { font-size: clamp(.95rem,2vw,1.15rem); margin: 0 0 .55rem; }
+  .decode-grid { display: grid; gap: .18rem; width: min(100%, 14rem); }
+  .decode-row { display: grid; grid-template-columns: 3.7ch repeat(var(--steps),minmax(0,1fr)); gap: clamp(.08rem,.65vw,.25rem); align-items: center; text-align: center; font: .64rem/1.4 var(--mono); }
+  .decode-row[data-future] { visibility: hidden; }
+  .decode-key { background: var(--accent); border: 1px solid var(--accent); min-height: .8rem; }
+  .reused { background: var(--paper); }
+  .rotation-total { color: var(--accent); font: .77rem/1.45 var(--mono); margin-block: .5rem .2rem; }
+  .decode-legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-block: .75rem; }
+  .decode-legend span { display: inline-flex; gap: .35rem; align-items: center; }
+  .decode-legend i { width: .7rem; min-height: .7rem; }
+  .cache-result { border-inline-start: 2px solid var(--rule); padding-inline-start: .85rem; }
+  .cache-result p + p { margin-top: .4rem; }
+</style>

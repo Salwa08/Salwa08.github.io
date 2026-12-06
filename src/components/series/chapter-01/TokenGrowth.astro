@@ -1,0 +1,60 @@
+<chapter-token-growth>
+  <figure class="token-growth">
+    <figcaption>Sequence length grows with the side of the square. Score entries grow with its area.</figcaption>
+    <div class="growth-graphics" aria-hidden="true">
+      <div class="lengths">
+        <p>Sequence length</p>
+        <div style="--ratio:.25"><span></span><b>100</b></div>
+        <div data-length style="--ratio:1"><span></span><b data-size>400</b></div>
+      </div>
+      <div class="areas">
+        <p>Dense score matrix per head</p>
+        <div class="squares">
+          <div><span class="square" style="--n:1"></span><b>100²</b></div>
+          <div><span class="square" data-area style="--n:4"></span><b data-size>400²</b></div>
+        </div>
+      </div>
+    </div>
+    <label for="token-growth-scale">Multiply the sequence length</label>
+    <input id="token-growth-scale" type="range" min="1" max="4" step="1" value="4" aria-valuetext="4 times the sequence length"/>
+    <output class="growth-readout" for="token-growth-scale" aria-live="polite">
+      <span><strong data-linear>4×</strong> embedding and KV payload</span>
+      <span><strong data-quadratic>16×</strong> dense score entries</span>
+    </output>
+  </figure>
+</chapter-token-growth>
+<script>
+  customElements.define('chapter-token-growth', class extends HTMLElement {
+    connectedCallback() {
+      const slider = this.querySelector('input')!;
+      const data = (key: string) => this.querySelector<HTMLElement>('[data-' + key + ']')!;
+      slider.addEventListener('input', () => {
+        const multiplier = slider.valueAsNumber;
+        const [length, area] = this.querySelectorAll('[data-size]');
+        data('length').style.setProperty('--ratio', String(multiplier / 4));
+        data('area').style.setProperty('--n', String(multiplier));
+        length.textContent = String(100 * multiplier);
+        area.textContent = length.textContent + '²';
+        slider.setAttribute('aria-valuetext', multiplier + ' times the sequence length');
+        data('linear').textContent = multiplier + '×';
+        data('quadratic').textContent = multiplier ** 2 + '×';
+      });
+    }
+  });
+</script>
+<style>
+  .token-growth { border-block: 1px solid var(--rule); padding-block: .8rem; margin-block: 1.25rem; display: grid; gap: .65rem; }
+  .token-growth figcaption { color: var(--ink); }
+  .growth-graphics { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .65rem 1rem; align-items: start; }
+  .growth-graphics p { color: var(--accent); font: .76rem/1.4 var(--mono); margin-bottom: .4rem; }
+  .lengths > div { display: grid; grid-template-columns: calc((100% - 4ch) * var(--ratio)) 3ch; gap: .35rem; align-items: center; margin-block: .55rem; }
+  .lengths span { display: block; background: var(--accent); height: .6rem; }
+  b { font: .76rem/1.3 var(--mono); }
+  .squares { --tile: clamp(.6rem, 2.2vw, 1.2rem); display: grid; grid-template-columns: minmax(2.3rem, 1fr) minmax(2.6rem, 2fr); gap: .3rem; }
+  .squares > div { display: grid; justify-items: start; align-content: start; gap: .25rem; }
+  .square { display: block; width: calc(var(--tile) * var(--n)); aspect-ratio: 1; background-color: var(--accent); background-image: linear-gradient(to right, var(--paper) 1px, transparent 1px), linear-gradient(to bottom, var(--paper) 1px, transparent 1px); background-size: var(--tile) var(--tile); }
+  label { font-size: .96rem; cursor: pointer; }
+  input { accent-color: var(--accent); margin: 0; min-height: 1.6rem; width: 100%; }
+  .growth-readout { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .5rem; color: var(--muted); font-size: .9rem; }
+  .growth-readout strong { display: block; color: var(--accent); font: 1.24rem/1.3 var(--mono); }
+</style>

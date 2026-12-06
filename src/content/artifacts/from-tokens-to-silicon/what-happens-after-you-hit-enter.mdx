@@ -1,0 +1,185 @@
+---
+title: What happens after you hit Enter?
+description: From strings to vectors, and from vectors to geometry.
+kind: Series chapter
+status: Published
+order: 2
+socialImage:
+  path: /social/what-happens-after-you-hit-enter.png
+  alt: A token ID selects a highlighted row in an illustrative embedding matrix.
+slug: from-tokens-to-silicon/what-happens-after-you-hit-enter
+series:
+  id: from-tokens-to-silicon
+  chapter: 1
+  researchArchive: https://github.com/Salwa08/Salwa08.github.io/tree/master/experiments/from-tokens-to-silicon/chapter-01
+  relatedNotes:
+    - what-fits-in-a-kv-cache
+  tocLabels:
+    1-after-you-hit-enter: After Enter
+    2-the-model-doesnt-read-words: Tokenization
+    3-the-hidden-cost-of-a-token: Token cost
+    4-from-integers-to-vectors: Embeddings
+    5-the-price-of-a-vocabulary: Vocabulary
+    6-a-world-without-order: Symmetry
+    7-giving-position-a-representation: Position
+    8-position-as-geometry: RoPE
+    9-rotate-once-reuse-forever: Reuse
+    10-beyond-the-embedding-layer: What's next
+---
+
+import RabbitHole from '../../../components/article/RabbitHole.astro';
+import ResidentReviewer from '../../../components/article/ResidentReviewer.astro';
+import ChapterMarginalia from '../../../components/article/ChapterMarginalia.astro';
+import PromptPipeline from '../../../components/series/chapter-01/PromptPipeline.astro';
+import TokenizerFigure from '../../../components/series/chapter-01/TokenizerFigure.astro';
+import TokenGrowth from '../../../components/series/chapter-01/TokenGrowth.astro';
+import EmbeddingFigure from '../../../components/series/chapter-01/EmbeddingFigure.astro';
+import VocabularyFigure from '../../../components/series/chapter-01/VocabularyFigure.astro';
+import AttentionFigure from '../../../components/series/chapter-01/AttentionFigure.astro';
+import FrequenciesFigure from '../../../components/series/chapter-01/FrequenciesFigure.astro';
+import GeometryFigure from '../../../components/series/chapter-01/GeometryFigure.astro';
+import CacheRotationsFigure from '../../../components/series/chapter-01/CacheRotationsFigure.astro';
+import ChapterEnding from '../../../components/series/chapter-01/ChapterEnding.astro';
+import ChapterResearch from '../../../components/series/chapter-01/ChapterResearch.astro';
+
+## 1. After you hit Enter
+
+Type *Why is the sky blue?* into a language model and hit Enter. By the time the first word appears, the model has already translated your question into integers, looked up vectors, and computed relationships among them. I wanted to understand that interval: what the model computes, what it stores, and what it has to move through memory.
+
+During ordinary inference, the learned weights stay fixed. The model uses them to transform an input sequence into predictions. Before we can follow that computation through a transformer, we need to see how a sentence becomes something the model can compute on.
+
+<PromptPipeline />
+
+## 2. The model doesn't read words
+
+Tokenization turns a string into a sequence of discrete units, each with an identifier in a vocabulary. Individual characters keep the vocabulary small and tend to make sequences longer. Whole words make some sequences shorter but require a larger vocabulary and a way to represent unfamiliar words. Subword tokenization gives us reusable pieces in between. For example, we could split `unbelievable` into `un`, `believ` and `able`. Those boundaries are illustrative.
+
+<ChapterMarginalia label="Primary source" href="#ref-bpe">Sennrich, Haddow and Birch adapted byte pair encoding for neural machine translation.</ChapterMarginalia>
+
+Byte Pair Encoding (BPE) constructs units by repeatedly merging symbol pairs. With the archived `cl100k_base` encoding, *Why is the sky blue?* has six tokens. In the explorer, the space attached to `sky` belongs to that token. Changing the encoding or the language can change which pieces the tokenizer uses and how many positions the model processes.
+
+<TokenizerFigure />
+
+## 3. The hidden cost of a token
+
+Imagine two tokenizers that split the same prompt into 100 and 400 tokens. Holding model dimensions fixed, embedding tensor size and KV cache payload grow with the sequence length. The number of entries in a dense attention score matrix grows with its square.
+
+<TokenGrowth />
+
+Full attention still computes interactions between queries and keys when an implementation avoids writing the whole matrix to GPU global memory. A shorter sequence can cut that work. A larger vocabulary, another way to represent text more compactly, also changes the cost of the model's weights and logits.
+
+## 4. From integers to vectors
+
+Take the identifier for ` sky` in the opening diagram. Its value, 13,180, tells the model which row to read. The numerical gap between IDs carries no embedding distance. Let $E\in\mathbb{R}^{V\times d}$ be the learned embedding matrix, with one row for each of $V$ vocabulary entries and $d$ columns. Looking up token $t$ gives $E[t]$, the same operation as multiplying a one-hot selector by $E$ without constructing that selector.
+
+<EmbeddingFigure />
+
+For a batch of $B$ sequences of length $S$, the embedded input has shape $[B,S,d]$. The same token ID retrieves the same row wherever it appears. We still need a way for the model to distinguish where that token occurs and what the surrounding tokens say about it.
+
+## 5. The price of a vocabulary
+
+At hidden width $d=4096$, storing 32,000 embedding rows in FP16 takes 250 MiB. Storing 128,000 takes 1,000 MiB. The matrix payload depends on the vocabulary size $V$, hidden width $d$, and bytes per element $b$.
+
+$$
+M_{\mathrm{embedding}}=Vdb.
+$$
+
+The vocabulary appears again at the other end of the model. A dense output projection computes $V$ logits at roughly $2dV$ floating-point operations per projected token, counting multiplication and addition separately. The two vocabulary sizes above work out to 0.262 and 1.049 GFLOPs, respectively.
+
+<ChapterMarginalia label="Primary source" href="#ref-tying">Press and Wolf give the argument for sharing input and output embedding weights.</ChapterMarginalia>
+
+Weight tying uses the input matrix for the output projection, transposed as needed. Sharing the weights halves the combined matrix payload, excluding biases and other parameters. The same dense projection still runs, and the KV cache payload stays fixed when the token count and attention architecture stay fixed.
+
+<VocabularyFigure />
+
+## 6. A world without order
+
+What lets the representation of *blue* draw on *sky*? In self-attention each input row gives rise to three vectors. A *query* describes what that row is looking for. A *key* describes what another row can match against. A *value* carries the information the other row contributes. Scores between queries and keys determine the weights in a mixture of values. A causal mask limits which keys are visible to each query.
+
+Now compare *Dog bites man* with *Man bites dog*, treating the words as the same three token identities. If we remove both the causal mask and position signals, the attention operation follows the same input identities when we reorder them. With $X$ the input rows, $P$ a permutation matrix, and $A$ ordinary unmasked self-attention,
+
+$$
+A(PX)=PA(X).
+$$
+
+This is *equivariance*: the output moves with the input. *Invariance* would mean the output itself stayed in the same order. A fixed causal mask changes the set of visible keys when tokens move; reindexing both axes of that mask moves the original visibility relationships with the tokens.
+
+<AttentionFigure />
+
+The accompanying single-head CPU sweep compares this structural change in visibility with floating-point roundoff.
+
+<RabbitHole number={1} title="Attention has a symmetry problem" subject="permutation" metadata="Experiments 001 to 004" companion={{ collection: 'artifacts', id: 'from-tokens-to-silicon/rabbit-hole-001' }}>
+What exactly has to move with the tokens for self-attention to preserve the original relationships?
+</RabbitHole>
+
+## 7. Giving position a representation
+
+A learned position table gives the model a second vector to add to each token embedding. It has a finite number of rows, so positions beyond the table need a separate strategy. The original Transformer used a deterministic alternative: give pairs of coordinates different sine and cosine frequencies, like clock hands that turn at different rates.
+
+<ChapterMarginalia label="Primary source" href="#ref-transformer">The positional encoding equations appear in §3.5 of <cite>Attention Is All You Need</cite>.</ChapterMarginalia>
+
+For position $p$, coordinate pair $i$ and hidden width $d$, let $\omega_i=10000^{-2i/d}$. The encoding is
+
+$$
+\begin{aligned}
+\operatorname{PE}_{p,2i}&=\sin(p\,\omega_i),\\
+\operatorname{PE}_{p,2i+1}&=\cos(p\,\omega_i).
+\end{aligned}
+$$
+
+<FrequenciesFigure />
+
+These coordinates can be computed beyond the range seen during training. Whether the model generalizes there is a separate empirical question. Adding a vector is one way to give the model position. We can also put position into the geometry of the attention score itself.
+
+## 8. Position as geometry
+
+Rotary positional embeddings, or RoPE, rotate coordinate pairs in queries and keys. A pair with frequency $\omega$ turns by $p\omega$ at position $p$. The rotation preserves the vector's length. Since the transpose of a rotation undoes it, the dot product depends on the difference between position indices $m$ and $n$:
+
+$$
+\begin{aligned}
+(R_mq)^\top(R_nk)&=q^\top R_m^\top R_nk\\
+&=q^\top R_{n-m}k.
+\end{aligned}
+$$
+
+<ChapterMarginalia label="Primary source" href="#ref-rope">RoFormer derives the relative-position property from absolute rotations.</ChapterMarginalia>
+
+We can insert positions in front of *sky* and *blue* in our two-vector example and keep their relative displacement. With the original query and key vectors held fixed, both turn together and the dot product stays the same in exact arithmetic.
+
+<ResidentReviewer state="investigating" cue="experiment" margin>
+The equation says the scores should agree. Does PyTorch agree?
+</ResidentReviewer>
+
+<GeometryFigure />
+
+In the synthetic CPU sweep, using FP64 for the angular calculation substantially reduced normalized errors at large offsets while keeping vector operations in FP32. A shared frequency error can cancel under a common shift. Independently rounded phases or positions can lose information about the separation.
+
+<RabbitHole number={2} title="When geometry meets floating-point arithmetic" subject="rotation" metadata="Experiments 005 to 009" companion={{ collection: 'artifacts', id: 'from-tokens-to-silicon/rabbit-hole-002' }}>
+If the same shift should cancel, which rounding step makes the dot product change?
+</RabbitHole>
+
+## 9. Rotate once, reuse forever
+
+When a new token arrives during decoding, previous key and value vectors can already be in the KV cache. With fixed RoPE frequencies and unchanged indices, each old key keeps the same rotation. We can store the rotated key and rotate just the new one.
+
+<CacheRotationsFigure />
+
+Starting with an empty cache, a naive baseline rotates all keys again at every step. Over $T$ tokens it uses
+
+$$
+\sum_{t=1}^{T}t=\frac{T(T+1)}2
+$$
+
+key-vector rotations, compared with $T$ when caching rotated keys. Experiment 008 checks numerical equivalence for a synthetic head of width 128. Every new query still needs scores against the old keys, so cumulative dot-product work in full causal attention remains quadratic.
+
+## 10. Beyond the embedding layer
+
+We started with *Why is the sky blue?* and turned it into tokens, looked up their vectors, and saw how the order and positions of those vectors affect attention. A choice about a string has already changed tensor dimensions, memory use, and arithmetic. The next step is to follow those representations through a transformer block.
+
+<ChapterEnding />
+
+<span id="research-appendix" aria-hidden="true"></span>
+
+## Behind the chapter
+
+<ChapterResearch id="from-tokens-to-silicon/what-happens-after-you-hit-enter" />

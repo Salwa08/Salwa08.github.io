@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "source": {
+    "file": "04_attention_symmetry_sweep.csv",
+    "sha256": "d2c1838f875c332c7c47831ba7163946fe2726f8b0197add540658f86a1755f2"
+  },
+  "design": {
+    "seeds": {
+      "first": 0,
+      "last": 99,
+      "count": 100
+    },
+    "sequence_length": 4,
+    "permutations_per_seed_and_dtype": 24,
+    "dtypes": [
+      "torch.float32",
+      "torch.float64"
+    ],
+    "conditions": [
+      "unmasked",
+      "fixed_mask",
+      "permuted_mask"
+    ]
+  },
+  "counts": {
+    "measurements": 14400,
+    "unique_configurations": 14400,
+    "non_identity_measurements": 13800,
+    "identity_measurements": 600
+  },
+  "metric": "maximum absolute elementwise difference",
+  "quantile_interpolation": "linear",
+  "identity_control": {
+    "permutation": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "zero_error_rows": 600,
+    "maximum_error": 0.0
+  },
+  "non_identity_statistics": [
+    {
+      "dtype": "torch.float32",
+      "condition": "unmasked",
+      "samples": 2300,
+      "tolerance": 0.0001,
+      "minimum": 0.0,
+      "median": 4.76837158203125e-07,
+      "p95": 9.5367431640625e-07,
+      "maximum": 1.9073486328125e-06,
+      "within_tolerance": 2300,
+      "within_tolerance_percent": 100.0
+    },
+    {
+      "dtype": "torch.float32",
+      "condition": "fixed_mask",
+      "samples": 2300,
+      "tolerance": 0.0001,
+      "minimum": 0.0,
+      "median": 6.631303787231445,
+      "p95": 12.309930801391602,
+      "maximum": 18.803817749023438,
+      "within_tolerance": 26,
+      "within_tolerance_percent": 1.1304347826086956
+    },
+    {
+      "dtype": "torch.float32",
+      "condition": "permuted_mask",
+      "samples": 2300,
+      "tolerance": 0.0001,
+      "minimum": 0.0,
+      "median": 2.384185791015625e-07,
+      "p95": 9.5367431640625e-07,
+      "maximum": 1.9073486328125e-06,
+      "within_tolerance": 2300,
+      "within_tolerance_percent": 100.0
+    },
+    {
+      "dtype": "torch.float64",
+      "condition": "unmasked",
+      "samples": 2300,
+      "tolerance": 1e-12,
+      "minimum": 0.0,
+      "median": 8.881784197001252e-16,
+      "p95": 1.7763568394002505e-15,
+      "maximum": 3.552713678800501e-15,
+      "within_tolerance": 2300,
+      "within_tolerance_percent": 100.0
+    },
+    {
+      "dtype": "torch.float64",
+      "condition": "fixed_mask",
+      "samples": 2300,
+      "tolerance": 1e-12,
+      "minimum": 2.842170943040401e-14,
+      "median": 6.631307528263873,
+      "p95": 12.30993086513767,
+      "maximum": 18.803817985968916,
+      "within_tolerance": 2,
+      "within_tolerance_percent": 0.08695652173913043
+    },
+    {
+      "dtype": "torch.float64",
+      "condition": "permuted_mask",
+      "samples": 2300,
+      "tolerance": 1e-12,
+      "minimum": 0.0,
+      "median": 8.881784197001252e-16,
+      "p95": 1.7763568394002505e-15,
+      "maximum": 3.552713678800501e-15,
+      "within_tolerance": 2300,
+      "within_tolerance_percent": 100.0
+    }
+  ]
+}

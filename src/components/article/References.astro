@@ -1,9 +1,22 @@
 ---
-interface Reference { id: string; authors: string; title: string; href: string }
-interface Props { items: Reference[] }
-const { items } = Astro.props;
+interface Reference { id: string; authors: string; title: string; href: string; publication?: string }
+interface Props { items: Reference[]; collapsible?: boolean }
+const { items, collapsible = false } = Astro.props;
 ---
-<section aria-label="References">
-  <h2 id="references">References</h2>
-  <ol>{items.map(ref => <li id={ref.id}>{ref.authors}. <a href={ref.href}><cite>{ref.title}</cite></a>.</li>)}</ol>
-</section>
+{collapsible ? (
+  <details class="reference-disclosure" id="references">
+    <summary>References ({items.length})</summary>
+    <ol>{items.map(ref => <li id={ref.id}>{ref.authors}. <a href={ref.href}><cite>{ref.title}</cite></a>.{ref.publication && ' ' + ref.publication}</li>)}</ol>
+  </details>
+) : (
+  <section aria-label="References">
+    <h2 id="references">References</h2>
+    <ol>{items.map(ref => <li id={ref.id}>{ref.authors}. <a href={ref.href}><cite>{ref.title}</cite></a>.</li>)}</ol>
+  </section>
+)}
+<style>
+  .reference-disclosure { border-block-start: 1px solid var(--rule); margin-block: 1.15rem .65rem; padding-block-start: .65rem; }
+  summary { color: var(--accent); cursor: pointer; }
+  .reference-disclosure ol { font-size: .95rem; }
+  .reference-disclosure li:target { background: var(--feature); }
+</style>

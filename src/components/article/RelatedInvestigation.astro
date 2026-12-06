@@ -1,0 +1,13 @@
+---
+import { getEntry } from 'astro:content';
+import { entryUrl, isPublicEntry } from '../../lib/notebook';
+interface Props { id: string }
+const entry = await getEntry('artifacts', Astro.props.id);
+const href = entry && (isPublicEntry(entry) || import.meta.env.DEV) ? entryUrl(entry) : undefined;
+---
+{entry && href && <p class="related-investigation">
+  <a {href}>Rabbit Hole {String(entry.data.series?.investigation?.number ?? '').padStart(3, '0')}. {entry.data.title}</a>
+</p>}
+<style>
+  .related-investigation { color: var(--muted); font-size: .94rem; margin-block: .85rem; }
+</style>

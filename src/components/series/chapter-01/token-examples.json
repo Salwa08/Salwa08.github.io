@@ -1,0 +1,373 @@
+{
+  "version": "0.12.0",
+  "encodings": [
+    "cl100k_base",
+    "o200k_base"
+  ],
+  "samples": [
+    {
+      "text": "Why is the sky blue?",
+      "tokens": {
+        "cl100k_base": [
+          {
+            "id": 10445,
+            "bytes": "57 68 79",
+            "text": "Why"
+          },
+          {
+            "id": 374,
+            "bytes": "20 69 73",
+            "text": " is"
+          },
+          {
+            "id": 279,
+            "bytes": "20 74 68 65",
+            "text": " the"
+          },
+          {
+            "id": 13180,
+            "bytes": "20 73 6b 79",
+            "text": " sky"
+          },
+          {
+            "id": 6437,
+            "bytes": "20 62 6c 75 65",
+            "text": " blue"
+          },
+          {
+            "id": 30,
+            "bytes": "3f",
+            "text": "?"
+          }
+        ],
+        "o200k_base": [
+          {
+            "id": 13903,
+            "bytes": "57 68 79",
+            "text": "Why"
+          },
+          {
+            "id": 382,
+            "bytes": "20 69 73",
+            "text": " is"
+          },
+          {
+            "id": 290,
+            "bytes": "20 74 68 65",
+            "text": " the"
+          },
+          {
+            "id": 17307,
+            "bytes": "20 73 6b 79",
+            "text": " sky"
+          },
+          {
+            "id": 9861,
+            "bytes": "20 62 6c 75 65",
+            "text": " blue"
+          },
+          {
+            "id": 30,
+            "bytes": "3f",
+            "text": "?"
+          }
+        ]
+      }
+    },
+    {
+      "text": "unbelievable",
+      "tokens": {
+        "cl100k_base": [
+          {
+            "id": 359,
+            "bytes": "75 6e",
+            "text": "un"
+          },
+          {
+            "id": 32898,
+            "bytes": "62 65 6c 69 65",
+            "text": "belie"
+          },
+          {
+            "id": 24694,
+            "bytes": "76 61 62 6c 65",
+            "text": "vable"
+          }
+        ],
+        "o200k_base": [
+          {
+            "id": 373,
+            "bytes": "75 6e",
+            "text": "un"
+          },
+          {
+            "id": 9880,
+            "bytes": "62 65 6c",
+            "text": "bel"
+          },
+          {
+            "id": 45794,
+            "bytes": "69 65 76 61 62 6c 65",
+            "text": "ievable"
+          }
+        ]
+      }
+    },
+    {
+      "text": "Dog bites man.",
+      "tokens": {
+        "cl100k_base": [
+          {
+            "id": 50040,
+            "bytes": "44 6f 67",
+            "text": "Dog"
+          },
+          {
+            "id": 49433,
+            "bytes": "20 62 69 74 65 73",
+            "text": " bites"
+          },
+          {
+            "id": 893,
+            "bytes": "20 6d 61 6e",
+            "text": " man"
+          },
+          {
+            "id": 13,
+            "bytes": "2e",
+            "text": "."
+          }
+        ],
+        "o200k_base": [
+          {
+            "id": 49080,
+            "bytes": "44 6f 67",
+            "text": "Dog"
+          },
+          {
+            "id": 79523,
+            "bytes": "20 62 69 74 65 73",
+            "text": " bites"
+          },
+          {
+            "id": 873,
+            "bytes": "20 6d 61 6e",
+            "text": " man"
+          },
+          {
+            "id": 13,
+            "bytes": "2e",
+            "text": "."
+          }
+        ]
+      }
+    },
+    {
+      "text": "Man bites dog.",
+      "tokens": {
+        "cl100k_base": [
+          {
+            "id": 1692,
+            "bytes": "4d 61 6e",
+            "text": "Man"
+          },
+          {
+            "id": 49433,
+            "bytes": "20 62 69 74 65 73",
+            "text": " bites"
+          },
+          {
+            "id": 5679,
+            "bytes": "20 64 6f 67",
+            "text": " dog"
+          },
+          {
+            "id": 13,
+            "bytes": "2e",
+            "text": "."
+          }
+        ],
+        "o200k_base": [
+          {
+            "id": 2246,
+            "bytes": "4d 61 6e",
+            "text": "Man"
+          },
+          {
+            "id": 79523,
+            "bytes": "20 62 69 74 65 73",
+            "text": " bites"
+          },
+          {
+            "id": 6446,
+            "bytes": "20 64 6f 67",
+            "text": " dog"
+          },
+          {
+            "id": 13,
+            "bytes": "2e",
+            "text": "."
+          }
+        ]
+      }
+    },
+    {
+      "text": "السماء زرقاء.",
+      "tokens": {
+        "cl100k_base": [
+          {
+            "id": 32482,
+            "bytes": "d8 a7 d9 84",
+            "text": "ال"
+          },
+          {
+            "id": 20665,
+            "bytes": "d8 b3",
+            "text": "س"
+          },
+          {
+            "id": 10386,
+            "bytes": "d9 85",
+            "text": "م"
+          },
+          {
+            "id": 99819,
+            "bytes": "d8 a7 d8 a1",
+            "text": "اء"
+          },
+          {
+            "id": 8979,
+            "bytes": "20 d8",
+            "text": " �"
+          },
+          {
+            "id": 110,
+            "bytes": "b2",
+            "text": "�"
+          },
+          {
+            "id": 11318,
+            "bytes": "d8 b1",
+            "text": "ر"
+          },
+          {
+            "id": 28590,
+            "bytes": "d9 82",
+            "text": "ق"
+          },
+          {
+            "id": 99819,
+            "bytes": "d8 a7 d8 a1",
+            "text": "اء"
+          },
+          {
+            "id": 13,
+            "bytes": "2e",
+            "text": "."
+          }
+        ],
+        "o200k_base": [
+          {
+            "id": 1115,
+            "bytes": "d8 a7 d9 84",
+            "text": "ال"
+          },
+          {
+            "id": 110404,
+            "bytes": "d8 b3 d9 85 d8 a7 d8 a1",
+            "text": "سماء"
+          },
+          {
+            "id": 5726,
+            "bytes": "20 d8 b2",
+            "text": " ز"
+          },
+          {
+            "id": 22256,
+            "bytes": "d8 b1 d9 82",
+            "text": "رق"
+          },
+          {
+            "id": 3791,
+            "bytes": "d8 a7 d8 a1",
+            "text": "اء"
+          },
+          {
+            "id": 13,
+            "bytes": "2e",
+            "text": "."
+          }
+        ]
+      }
+    },
+    {
+      "text": "print('hello, world')",
+      "tokens": {
+        "cl100k_base": [
+          {
+            "id": 1374,
+            "bytes": "70 72 69 6e 74",
+            "text": "print"
+          },
+          {
+            "id": 493,
+            "bytes": "28 27",
+            "text": "('"
+          },
+          {
+            "id": 15339,
+            "bytes": "68 65 6c 6c 6f",
+            "text": "hello"
+          },
+          {
+            "id": 11,
+            "bytes": "2c",
+            "text": ","
+          },
+          {
+            "id": 1917,
+            "bytes": "20 77 6f 72 6c 64",
+            "text": " world"
+          },
+          {
+            "id": 873,
+            "bytes": "27 29",
+            "text": "')"
+          }
+        ],
+        "o200k_base": [
+          {
+            "id": 1598,
+            "bytes": "70 72 69 6e 74",
+            "text": "print"
+          },
+          {
+            "id": 706,
+            "bytes": "28 27",
+            "text": "('"
+          },
+          {
+            "id": 24912,
+            "bytes": "68 65 6c 6c 6f",
+            "text": "hello"
+          },
+          {
+            "id": 11,
+            "bytes": "2c",
+            "text": ","
+          },
+          {
+            "id": 2375,
+            "bytes": "20 77 6f 72 6c 64",
+            "text": " world"
+          },
+          {
+            "id": 1542,
+            "bytes": "27 29",
+            "text": "')"
+          }
+        ]
+      }
+    }
+  ]
+}
