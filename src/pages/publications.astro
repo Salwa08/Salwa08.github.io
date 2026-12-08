@@ -1,5 +1,6 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
+import AcademicProfiles from '../components/AcademicProfiles.astro';
 import PublicationEntry from '../components/PublicationEntry.astro';
 import { publications } from '../data/publications';
 ---
@@ -7,6 +8,7 @@ import { publications } from '../data/publications';
 <SiteLayout title="Publications" description="Academic publications and research contributions by Salwa Khattami.">
   <div class="index-page">
     <h1>Publications</h1>
+    <AcademicProfiles />
     {publications.map(publication => <PublicationEntry {publication} />)}
   </div>
 </SiteLayout>
