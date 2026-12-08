@@ -1,0 +1,61 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import DeskCat from '../components/DeskCat.astro';
+import { desk } from '../data/desk';
+
+const description = 'Things I’m reading, questions I’m carrying, and work that hasn’t found its final form yet.';
+const sections = desk.sections.map(section => ({
+  ...section,
+  entries: section.entries.filter(entry => !entry.archived),
+})).filter(section => section.entries.length);
+const updated = desk.lastUpdated && new Intl.DateTimeFormat('en', {
+  dateStyle: 'long', timeZone: 'UTC',
+}).format(new Date(desk.lastUpdated));
+---
+
+<SiteLayout title="The desk" {description}>
+  <div class="index-page">
+    <header class="desk-header">
+      <h1>the desk<i>.</i></h1>
+      <p class="lede">{description}</p>
+      {updated && <p class="entry-meta">Last updated <time datetime={desk.lastUpdated}>{updated}</time></p>}
+    </header>
+
+    {sections.map(({ id, heading, entries }) => (
+      <section class="desk-section" aria-labelledby={id}>
+        <h2 id={id}>{heading}</h2>
+        <ul>
+          {entries.map(({ title, href, kind, byline, status, note }) => (
+            <li>
+              <p>{href ? <a href={href}>{title}</a> : title}</p>
+              {(kind || byline || status) && <p class="entry-meta">{[byline, kind, status].filter(Boolean).join(', ')}</p>}
+              {note && <p class="desk-note">{note}</p>}
+            </li>
+          ))}
+        </ul>
+        {id === 'open-questions' && (
+          <aside class="desk-reviewer" aria-label="Resident reviewer">
+            <DeskCat variant="portrait" state="contemplating" animate={false} decorative />
+            <p>This was supposed to be a quick question.</p>
+          </aside>
+        )}
+      </section>
+    ))}
+  </div>
+</SiteLayout>
+
+<style>
+  .desk-header { margin-bottom: 2rem; }
+  .desk-header .entry-meta { margin-top: .8rem; }
+  .desk-section { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: .7rem 1.5rem; border-top: 1px solid var(--rule); padding-block: 1.35rem; }
+  h2 { font-size: 1.45rem; letter-spacing: -.025em; text-wrap: wrap; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li + li { margin-top: .95rem; }
+  .desk-note { margin-top: .15rem; font-size: 1rem; color: var(--muted); }
+  .desk-reviewer { grid-column: 2; display: flex; align-items: center; gap: .55rem; color: var(--accent); font: italic 1rem/1.4 var(--display); }
+  .desk-reviewer :global(.desk-cat) { width: 2.45rem; height: auto; }
+  @media (max-width: 39rem) {
+    .desk-section { grid-template-columns: minmax(0, 1fr); }
+    .desk-reviewer { grid-column: 1; }
+  }
+</style>

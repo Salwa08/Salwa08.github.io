@@ -40,6 +40,12 @@ Set `draft: true` to omit an entry from the static routes and indexes. Files in 
 
 Use **In progress** and **Open question** for investigations. **Example** marks a worked calculation such as the KV cache note. **Public notebook** identifies research notes already available to readers. Use **Published** for reviewed publication.
 
+## Desk and publications
+
+Update [the Desk data](../src/data/desk.ts) to move entries between sections or change their status and notes. Links, annotations, status, and the ISO `lastUpdated` date are optional. Set `archived: true` to hide a previously public entry from the page, or remove it from the file. Check competition dates against organizers before updating them.
+
+Add future papers to [the publications list](../src/data/publications.ts). Use the official publisher’s author order and BibTeX citation fields. Keep any description of individual work distinct from the collective paper and link to the specific contribution where possible.
+
 ## Technical articles and figures
 
 See [the KV cache example](../src/content/notes/what-fits-in-a-kv-cache.mdx) for an article with inline and display equations, a fenced Python example, a captioned figure, and a reference. Use `$...$` for inline math and a pair of `$$` lines for display math. The unified Markdown processor runs remark-math and rehype-katex for both Markdown and MDX. KaTeX fonts are served locally. Add the language name to a fenced code block for Shiki highlighting.

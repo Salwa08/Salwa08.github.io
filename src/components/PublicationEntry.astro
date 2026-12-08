@@ -1,0 +1,80 @@
+---
+import { notebookAuthor, type Publication } from '../data/publications';
+
+interface Props { publication: Publication }
+const { publication } = Astro.props;
+const { id, title, authors, type, venue, details, year, links, contribution, originalResearch, bibtex } = publication;
+const bibtexId = `${id}-bibtex`;
+const authorIndex = authors.indexOf(notebookAuthor);
+---
+
+<article aria-labelledby={id}>
+  <p class="entry-meta">{type}</p>
+  <h2 id={id}>{title}</h2>
+  {authors.length > 6 ? (
+    <>
+      <p class="authors">{authorIndex === 0 ? <strong>{authors[0]}</strong> : authors[0]} et al.{authorIndex > 0 && <>, including <strong>{notebookAuthor}</strong></>}</p>
+      <details class="author-details">
+        <summary>All {authors.length} authors</summary>
+        <p class="authors">{authors.map((name, index) => <>{index > 0 && ', '}{name === notebookAuthor ? <strong>{name}</strong> : name}</>)}</p>
+      </details>
+    </>
+  ) : (
+    <p class="authors">{authors.map((name, index) => <>{index > 0 && ', '}{name === notebookAuthor ? <strong>{name}</strong> : name}</>)}</p>
+  )}
+  <p class="venue">{venue}, {year}. {details}.</p>
+
+  <h3>My contribution</h3>
+  <p>{contribution}</p>
+  {originalResearch && <p class="credit">This work builds on <a href={originalResearch.href}>{originalResearch.label}</a>.</p>}
+
+  <div class="publication-links">
+    {links.map(({ label, href }) => <a href={href}>{label}</a>)}
+    <button type="button" data-copy-bibtex aria-controls={bibtexId} hidden>Copy BibTeX</button>
+  </div>
+  <p class="copy-status" role="status"></p>
+  <details class="bibtex-details">
+    <summary>View BibTeX</summary>
+    <textarea id={bibtexId} aria-label="BibTeX citation" spellcheck="false" readonly rows="8">{bibtex}</textarea>
+  </details>
+</article>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-bibtex]')) {
+    const article = button.closest('article');
+    const citation = document.getElementById(button.getAttribute('aria-controls') ?? '');
+    const status = article?.querySelector('.copy-status');
+    const details = citation?.closest('details');
+    if (!(citation instanceof HTMLTextAreaElement) || !status || !details) continue;
+
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(citation.value);
+        status.textContent = 'BibTeX copied.';
+      } catch {
+        details.open = true;
+        citation.focus();
+        citation.select();
+        status.textContent = 'BibTeX selected. Copy it with your usual keyboard shortcut.';
+      }
+    });
+  }
+</script>
+
+<style>
+  article { border-top: 1px solid var(--rule); padding-block: 1.5rem 2rem; }
+  h2 { font-size: clamp(1.75rem, 4vw, 2.55rem); letter-spacing: -.038em; text-wrap: pretty; margin: .4rem 0 .75rem; }
+  .authors strong { font-weight: 600; }
+  .author-details, .bibtex-details { font-size: .95rem; }
+  summary { width: fit-content; color: var(--accent); cursor: pointer; }
+  .author-details p { margin-top: .4rem; color: var(--muted); }
+  .venue { color: var(--muted); margin-top: .65rem; }
+  h3 { font-size: 1.2rem; margin: 1.3rem 0 .35rem; }
+  .credit { font-size: 1rem; margin-top: .4rem; }
+  .publication-links { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 1rem 0 .5rem; font: .8rem/1.5 var(--mono); }
+  button { border: 1px solid var(--rule); border-radius: 2px; padding: .25rem .55rem; color: var(--accent); background: transparent; font: inherit; cursor: pointer; }
+  .copy-status { color: var(--muted); font-size: .95rem; }
+  .copy-status:not(:empty) { margin-bottom: .5rem; }
+  textarea { display: block; margin-top: .55rem; width: 100%; resize: vertical; border: 1px solid var(--rule); border-radius: 2px; padding: .7rem; color: var(--ink); background: var(--paper); font: .8rem/1.5 var(--mono); }
+</style>

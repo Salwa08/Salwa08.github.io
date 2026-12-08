@@ -52,6 +52,19 @@ const nav = ['notes', 'lab', 'artifacts', 'writing', 'about'];
       <ThemeToggle />
     </header>
     <main class="shell" id="main" tabindex="-1"><slot /></main>
-    <footer class="shell"><span>perpetually under construction, by design.</span><div class="social"><a href="https://github.com/Salwa08">GitHub</a><a href="https://x.com/salwakhattami">X</a></div></footer>
+    <footer class="shell">
+      <span>perpetually under construction, by design.</span>
+      <div class="footer-links">
+        <nav class="social" aria-label="More from the notebook">
+          <a href="/desk/" aria-current={Astro.url.pathname === '/desk/' ? 'page' : undefined}>desk</a>
+          <a href="/publications/" aria-current={Astro.url.pathname === '/publications/' ? 'page' : undefined}>publications</a>
+        </nav>
+        <div class="social"><a href="https://github.com/Salwa08">GitHub</a><a href="https://x.com/salwakhattami">X</a></div>
+      </div>
+    </footer>
   </body>
 </html>
+
+<style>
+  .footer-links { display: flex; flex-wrap: wrap; gap: .6rem clamp(.9rem, 2.3vw, 2.1rem); }
+</style>

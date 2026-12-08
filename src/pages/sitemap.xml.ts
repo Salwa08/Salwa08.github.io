@@ -3,7 +3,7 @@ import { entries, entryUrl, paths, type Collection } from '../lib/notebook';
 
 export const GET: APIRoute = async ({ site }) => {
   const groups = await Promise.all((Object.keys(paths) as Collection[]).map(key => entries(key)));
-  const routes = ['/', '/about/', '/writing/', ...Object.values(paths).map(path => '/' + path + '/'),
+  const routes = ['/', '/about/', '/writing/', '/desk/', '/publications/', ...Object.values(paths).map(path => '/' + path + '/'),
     ...groups.flat().map(entryUrl)];
   const urls = routes.map(route => new URL(route, site).href.replaceAll('&', '&amp;'));
   const list = urls.map(url => '  <url><loc>' + url + '</loc></url>').join('\n');
