@@ -45,3 +45,42 @@ The task is retrieval from a candidate image set, not unrestricted reconstructio
 - NeuroAI: shared functional organization versus subject-specific neural codes.
 
 Keep as an unpublished research draft; no new standalone repository or experiment commitment.
+
+## Running notebook — 2026-12-10
+
+Purpose: capture connections as they emerge, not finalize a research proposal. Distinguish established concepts, toy deductions and open hypotheses.
+
+### 01 — From alignment to enrichment
+
+- Starting intuition: differences between brains or models may be useful information rather than merely nuisance variation.
+- Distinguish shared information, complementary information and noise. Agreement is not necessarily enrichment; disagreement is not necessarily useful.
+- Partial information decomposition (PID): redundant, unique and synergistic information about a specified target. Multiple definitions of PID exist.
+- Toy example: independent uniform bits A and B, Y = A XOR B. Neither bit alone informs Y; together they provide one bit. This is synergy, not information created from nothing.
+
+### 02 — What is alignment?
+
+- Specify what is preserved: coordinates, distances, local neighborhoods, topology or predictive behavior. These are different notions of alignment.
+- A rotation changes coordinates but preserves Euclidean distances. More general transformations need not preserve geometry.
+- Identifiability: if X = f(Z), any invertible h gives the observationally equivalent Z' = h(Z), f' = f composed with h inverse. Additional assumptions or views may narrow this ambiguity.
+- Question: are we recovering a pre-existing structure up to a specified equivalence, or constructing a task-dependent common representation?
+
+### 03 — Convergence versus diversity
+
+- Platonic Representation Hypothesis: increasingly capable models may converge toward shared statistical structure. This is a hypothesis, not a universal theorem.
+- Toy universe: independent uniformly distributed shape and color bits; model A sees shape alone, model B sees color alone. Each contains one bit; the pair contains two. Any deterministic representation computed separately from either bit and required to agree on all four possible inputs is constant (zero bits). This demonstrates a limit of exact agreement under these assumptions, not a refutation of the Platonic hypothesis.
+- Joint representation can preserve both factors; common representation and joint representation need not be the same object.
+- Candidate question: can representational convergence reduce useful diversity, and under what conditions does it instead help collective intelligence? Neither direction is assumed.
+- Distinguish common objective, common information and common representation. A shared task cannot by itself recover information absent from an individual's inputs; joint access changes the problem.
+
+### Reading leads
+
+- [The Platonic Representation Hypothesis](https://arxiv.org/abs/2405.07987) — convergence across models.
+- [The Incomplete Rosetta Stone Problem](https://proceedings.mlr.press/v115/gresele20a.html) — multi-view latent identifiability.
+- [Quantifying & Modeling Multimodal Interactions](https://arxiv.org/abs/2302.12247) — redundancy, uniqueness and synergy.
+- [Revisiting the Platonic Representation Hypothesis: An Aristotelian View](https://proceedings.mlr.press/v306/groger26a.html) — reported distinction between global similarity and local neighborhood agreement; verify methodology and conclusions when reading.
+
+### Next thread
+
+What changes when two agents with different observations are trained on a shared task that requires both? Compare independent inference, communication or joint inference, and training with privileged information. Ask what is identifiable, what is sufficient for the target, and which differences actually matter.
+
+No novelty claim, empirical validation or implementation commitment yet.
