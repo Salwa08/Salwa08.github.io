@@ -84,3 +84,13 @@ Purpose: capture connections as they emerge, not finalize a research proposal. D
 What changes when two agents with different observations are trained on a shared task that requires both? Compare independent inference, communication or joint inference, and training with privileged information. Ask what is identifiable, what is sufficient for the target, and which differences actually matter.
 
 No novelty claim, empirical validation or implementation commitment yet.
+
+### 04 — The role of a common objective
+
+- Distinguish common objective (target/loss), common information (accessible observations), and common representation (encoding/structural equivalence).
+- Fix independent fair bits S (shape) and C (color). A observes S, B observes C. Change only target Y: shape, color, XOR, or the pair (S,C).
+- Optimal exact classification accuracies (A, B, joint): shape (1, 0.5, 1), color (0.5, 1, 1), XOR (0.5, 0.5, 1), pair (0.5, 0.5, 1). Complementarity is target-dependent; XOR exhibits synergy, whereas reconstructing the pair involves unique information from each source.
+- Compare independent inference, joint inference/communication, and privileged-information training with independent inference. A teacher with both bits cannot improve the Bayes-optimal accuracy of a student seeing only S on fresh independent XOR examples. Distillation may improve practical learning but cannot remove irreducible test-time uncertainty.
+- Chain rule: I(Y; X_A, X_B) = I(Y; X_A) + I(Y; X_B | X_A). The conditional term measures incremental target information available from B given A; it is not by itself a pure synergy measure.
+- Next question: how can a joint objective encourage agents to retain information useful to their partner rather than just their own independent predictions? In XOR, the optimal local posterior is constant, so sharing only local predictions fails, while sharing the input bits succeeds.
+- Reading: Huh et al., Platonic Representation Hypothesis, Section 2 preliminaries (kernel-based alignment), Section 3 (pressures toward convergence), Section 6 (limitations, distinct modality information). Liang et al., Quantifying & Modeling Multimodal Interactions, abstract and opening PID definitions (target-dependent interactions). The toy deductions are ours, not claims of empirical novelty.
