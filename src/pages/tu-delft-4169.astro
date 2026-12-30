@@ -1,0 +1,191 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { notebookAuthor, publications } from '../data/publications';
+
+const challenge = publications.find(paper => paper.id === 'tdl-challenge-2026')!;
+const farm = 'https://github.com/Salwa08/AgorAI';
+const retrieval = 'https://github.com/Salwa08/academic-paper-qa-system';
+const attention = 'https://github.com/Salwa08/Salwa08.github.io/tree/master/experiments/from-tokens-to-silicon/chapter-01';
+const simulation = { label: 'Simulation notebook', href: farm + '/blob/main/simulation.ipynb' };
+const submission = { label: 'TopoBench submission', href: 'https://github.com/geometric-intelligence/topobench/pull/397' };
+const archive = { label: 'Scripts and data', href: attention };
+
+const tables = [
+  {
+    id: 'skills',
+    heading: 'Technical Skills',
+    columns: ['Language, framework or tool', 'Past project', 'Evidence'],
+    rows: [
+      {
+        subject: 'Python and Mesa',
+        detail: 'In FarmSwarm, I modelled how farmers choose crops using their own observations, neighbours’ experience and shared knowledge of their region.',
+        links: [simulation],
+      },
+      {
+        subject: 'pandas, Plotly and Solara',
+        detail: 'I added views to the FarmSwarm dashboard that let readers compare profit across strategies and inspect how sensitive the results are to modelling assumptions.',
+        links: [{ label: 'Dashboard code', href: farm + '/blob/main/dashboard_solara.py' }],
+      },
+      {
+        subject: 'PyTorch and pytest',
+        detail: 'I implemented relation-specific message passing for TopoBench and tested how the model handles structural caching and invalid configurations.',
+        links: [{ label: 'Model and tests', href: submission.href + '/files' }],
+      },
+      {
+        subject: 'Sentence Transformers and BM25',
+        detail: 'For my academic paper search tool, I combined keyword scores with sentence embeddings to retrieve passages from research papers.',
+        links: [{ label: 'Retrieval code', href: retrieval + '/blob/master/src/approaches/hybrid_search/hybrid_qa.py' }],
+      },
+      {
+        subject: 'Python and PyTorch',
+        detail: 'I wrote a controlled attention experiment that reuses the same inputs across two numerical precisions and three masking conditions.',
+        links: [{ label: 'Experiment 004', href: attention.replace('/tree/', '/blob/') + '/04_attention_symmetry_sweep.py' }],
+      },
+    ],
+  },
+  {
+    id: 'fit',
+    heading: 'Experience and Fit',
+    columns: ['Research activity', 'Experience and contribution', 'Evidence'],
+    rows: [
+      {
+        subject: 'Coordination with partial information',
+        detail: 'I compared how simulated farmers used local and shared observations. In a building, I would test when one room’s feedback should influence decisions in another.',
+        links: [simulation],
+      },
+      {
+        subject: 'Modelling relationships',
+        detail: 'In TopoBench, I gave different relations their own message functions. I would investigate how an agent should weigh a sensor reading against an occupant’s request.',
+        links: [submission],
+      },
+      {
+        subject: 'Learning from feedback',
+        detail: 'My ENSAM team studied deep reinforcement learning and federated learning. I want to investigate how a controller can learn from occasional occupant overrides.',
+        links: [{ label: 'Supervisor’s account', href: 'https://www.linkedin.com/posts/xproce_ai-deepreinforcementlearning-federatedlearning-activity-7460775653634670592-AXai' }],
+      },
+      {
+        subject: 'Tracing a recommendation',
+        detail: 'My retrieval work lets readers inspect source passages. I would test whether occupants can identify and correct the observation behind a ventilation proposal.',
+        links: [{ label: 'Paper search system', href: retrieval }],
+      },
+      {
+        subject: 'Simulation and validation',
+        detail: 'I prepared climate inputs for an agricultural simulation. Building physics is new to me. I would first compare a room model’s predictions with measured temperatures.',
+        links: [{ label: 'Climate data script', href: farm + '/blob/main/scripts/fetch_climate_data.py' }],
+      },
+    ],
+  },
+  {
+    id: 'work',
+    heading: 'Selected Work and Code',
+    columns: ['Project or publication', 'My contribution', 'Work and code'],
+    rows: [
+      {
+        subject: 'FarmSwarm',
+        detail: 'For our team’s simulation of Moroccan farming, I integrated climate data, compared decision strategies and added dashboard plots for ablation and sensitivity studies.',
+        links: [{ label: 'Team repository', href: farm }, { label: 'My analysis commit', href: farm + '/commit/d6b7b79f01d2a7854419d0125fd7dc66e8826174' }],
+      },
+      {
+        subject: challenge.title,
+        detail: 'I coauthored the challenge paper. My Track 2 submission adapted Scalable Multi-Cellular Networks to TopoBench and reports 72 completed benchmark runs.',
+        links: [challenge.links[0], submission],
+      },
+      {
+        subject: 'Academic Paper Q&A System',
+        detail: 'I combined lexical and semantic retrieval, split papers by section, and evaluated whether the retrieved passages contained the evidence needed to answer a question.',
+        links: [{ label: 'Project code', href: retrieval }, { label: 'Evaluation script', href: retrieval + '/blob/master/evaluation/evaluate_hybrid.py' }],
+      },
+      {
+        subject: 'Attention has a symmetry problem',
+        detail: 'I tested all 24 permutations of four tokens across 100 seeds to separate the effect of a fixed causal mask from floating-point rounding.',
+        links: [{ label: 'Interactive study', href: '/artifacts/from-tokens-to-silicon/rabbit-hole-001/' }, archive],
+      },
+    ],
+  },
+];
+---
+
+<SiteLayout
+  title={notebookAuthor + ' | TU Delft PhD 4169'}
+  description="Salwa Khattami’s research portfolio for TU Delft’s PhD in Multi-Agent Systems for Human–Building Coordination, with evidence from simulation, machine learning and reproducible experiments."
+>
+  <article class="application">
+    <header>
+      <p class="eyebrow">TU Delft PhD position 4169</p>
+      <h1>Multi-Agent Systems for Human–Building Coordination</h1>
+    </header>
+
+    <section aria-labelledby="profile">
+      <h2 id="profile">Profile</h2>
+      <p class="lede">I’m <strong>{notebookAuthor}</strong>, an engineering student at ENSAM Casablanca, Morocco.</p>
+      <dl>
+        <dt>Programme</dt><dd>Artificial Intelligence and Computer Engineering (IAGI)</dd>
+        <dt>Expected graduation</dt><dd>July 2027, engineering degree in progress</dd>
+        <dt>Thesis status</dt><dd>I’m applying during my engineering studies, with the research projects below in place of a completed master’s thesis.</dd>
+        <dt>Earliest start</dt><dd>After graduation, with the exact date to be agreed.</dd>
+      </dl>
+    </section>
+
+    <section aria-labelledby="motivation">
+      <h2 id="motivation">Motivation</h2>
+      <div class="prose">
+        <p>If farmers who share observations earn more, how much of the difference comes from what they learn from each other? In our FarmSwarm simulation, cooperation also changed prices and costs. We could switch those advantages off and ask the question again.</p>
+        <p>I want to study a similar question with Ranjith Soman at TU Delft. Suppose a meeting room’s CO₂ level is rising, but the person sitting beside the vent is already cold. What should the ventilation agent tell the heating agent, and what should they ask the occupant?</p>
+        <p>I’d start by replaying the same weather and occupancy patterns in a building digital twin. I’d vary whether the agents share occupant feedback and compare energy use, air quality and time outside each person’s comfort range. Then I’d ask occupants to explain a recommendation in their own words and correct any mistaken assumptions.</p>
+      </div>
+    </section>
+
+    {tables.map(({ id, heading, columns, rows }) => (
+      <section aria-labelledby={id}>
+        <h2 id={id}>{heading}</h2>
+        <table aria-labelledby={id}>
+          <thead>
+            <tr>{columns.map(column => <th scope="col">{column}</th>)}</tr>
+          </thead>
+          <tbody>
+            {rows.map(({ subject, detail, links }) => (
+              <tr>
+                <th scope="row">{subject}</th>
+                <td>{detail}</td>
+                <td class="sources">{links.map(({ href, label }) => <a href={href}>{label}</a>)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    ))}
+  </article>
+</SiteLayout>
+
+<style>
+  .application { max-width: 55rem; margin-inline: auto; padding-block: clamp(2.6rem, 6vw, 5rem) 4.5rem; }
+  h1 { max-width: 24ch; margin-top: .7rem; font-size: clamp(2rem, 5vw, 3.9rem); letter-spacing: -.045em; }
+  section { margin-top: clamp(2.2rem, 4vw, 3.3rem); }
+  h2 { font-size: clamp(1.7rem, 3vw, 2.1rem); letter-spacing: -.035em; margin-bottom: 1rem; }
+  .prose, .lede { max-width: 62ch; }
+  .lede strong { color: var(--ink); font-weight: 600; }
+  dl { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: .55rem 1rem; margin: 1.2rem 0 0; }
+  dt, thead th { color: var(--accent); font: .8rem/1.55 var(--mono); }
+  dt { padding-top: .25rem; }
+  dd { margin: 0; }
+  table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 1.04rem; line-height: 1.48; }
+  th, td { text-align: left; vertical-align: top; padding: .95rem 1.2rem .95rem 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
+  thead th { border-top: 1px solid var(--rule); padding-block: .65rem; }
+  thead th:first-child { width: 27%; }
+  thead th:last-child { width: 21%; }
+  tr > :last-child { padding-right: 0; }
+  tbody th { font-family: var(--display); font-weight: 400; font-size: 1.17rem; line-height: 1.3; }
+  .sources a { display: block; width: fit-content; font-size: .97rem; }
+  .sources a + a { margin-top: .35rem; }
+  @media (max-width: 43rem) {
+    dl { grid-template-columns: 1fr; gap: .2rem; }
+    dt:not(:first-child) { margin-top: .55rem; }
+    table, tbody, tr, tbody th, td { display: block; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    tr { padding-block: 1.1rem; border-top: 1px solid var(--rule); }
+    th, td { padding: 0; border: 0; }
+    td { margin-top: .4rem; }
+    .sources { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .65rem; }
+    .sources a + a { margin-top: 0; }
+  }
+</style>
